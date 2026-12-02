@@ -12,6 +12,9 @@
   <nav>
     {% if user %}
       <a href="/{{ user.role }}">{{ t('dashboard') }}</a>
+      {% if user.role == 'parent' %}
+        <a href="/parent/requests">🔔{% if pending_requests %}<strong class="badge">{{ pending_requests }}</strong>{% endif %}</a>
+      {% endif %}
       <form method="post" action="/logout" class="inline"><button class="link">{{ t('log_out') }}</button></form>
     {% else %}
       <a href="/login">{{ t('log_in') }}</a>

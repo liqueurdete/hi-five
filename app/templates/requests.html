@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ t('requests_title') }} — {{ t('site_name') }}{% endblock %}
+{% block content %}
+<h1>🔔 {{ t('requests_title') }}</h1>
+<table class="requests-table">
+  <thead><tr><th>{{ t('child_nickname') }}</th><th>{{ t('event_title') }}</th><th>{{ t('status') }}</th><th></th></tr></thead>
+  <tbody>
+  {% for req, child, event in rows %}
+    <tr>
+      <td>{{ child.nickname }}</td>
+      <td><a href="/events/{{ event.id }}">{{ event.title }}</a><br>
+        <small>{{ event.start_at | dmy }} · {% if event.price_rm == 0 %}{{ t('free') }}{% else %}RM{{ event.price_rm }}{% endif %}</small></td>
+      <td>{{ t('request_status_' ~ req.status) }}</td>
+      <td>
+        {% if req.status == 'pending' %}
+        <form method="post" action="/parent/requests/{{ req.id }}/approve" class="inline">
+          <button type="submit">✅ {{ t('approve') }}</button>
+        </form>
+        <form method="post" action="/parent/requests/{{ req.id }}/decline" class="inline">
+          <button type="submit">❌ {{ t('decline') }}</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="4">{{ t('no_requests') }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

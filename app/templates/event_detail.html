@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }} — {{ t('site_name') }}{% endblock %}
+{% block content %}
+<h1>{{ event.title }}</h1>
+<p class="demo-tag">{{ t('demo_label') }}</p>
+<p>{{ t('topic_' ~ event.topic) }} · {{ t('age_' ~ event.age_band | replace('-', '_')) }} ·
+  {% if event.price_rm == 0 %}{{ t('free') }}{% else %}RM{{ event.price_rm }}{% endif %} ·
+  {% if event.mode == 'online' %}{{ t('online') }}{% else %}{{ t('onsite') }}{% endif %}</p>
+<p>{{ event.start_at | dmy }} {{ event.start_at | hm }} – {{ event.end_at | dmy }} {{ event.end_at | hm }} (MYT)</p>
+<p>{{ event.venue_name }}{% if event.district %}, {{ event.district }}{% endif %}, {{ event.state }}</p>
+<p>{{ event.description }}</p>
+
+<h2>{{ t('photos') }}</h2>
+<div class="gallery">
+  {% for p in photos %}<img src="/photo/{{ p.id }}" alt="{{ event.title }} photo {{ loop.index }}" loading="lazy" width="300">{% else %}<p>{{ t('no_photos') }}</p>{% endfor %}
+</div>
+
+<h2>{{ t('location') }}</h2>
+<div id="map-holder">
+  <button type="button" id="show-map-btn" data-src="/events/{{ event.id }}/map?embed=1">{{ t('show_map') }}</button>
+  <div id="map-frame"></div>
+</div>
+<script>
+document.getElementById('show-map-btn').addEventListener('click', function () {
+  var holder = document.getElementById('map-frame');
+  var f = document.createElement('iframe');
+  f.src = this.dataset.src;
+  f.width = '100%'; f.height = '400'; f.setAttribute('title', 'Map');
+  f.setAttribute('loading', 'lazy');
+  holder.appendChild(f);
+  this.remove();
+});
+</script>
+
+{% if user and user.role == 'child' %}
+  {% if req %}
+    <p>{{ t('request_status_' ~ req.status) }}</p>
+  {% else %}
+    <form method="post" action="/events/{{ event.id }}/ask">
+      <button type="submit">🙌 {{ t('ask_my_parent') }}</button>
+    </form>
+  {% endif %}
+{% elif not user %}
+  <p><a href="/login/child">{{ t('child_login_prompt') }}</a></p>
+{% endif %}
+
+<h2>{{ t('reviews') }}</h2>
+<ul class="reviews">
+{% for r in reviews %}
+  <li>{% for i in range(r.stars) %}⭐{% endfor %} — {{ r.text }}</li>
+{% else %}
+  <li>{{ t('no_reviews') }}</li>
+{% endfor %}
+</ul>
+
+{% if can_review %}
+<h2>{{ t('leave_review') }}</h2>
+<form method="post" action="/events/{{ event.id }}/review">
+  <label for="stars">{{ t('stars') }}</label>
+  <select id="stars" name="stars" required>
+    {% for i in range(1, 6) %}<option value="{{ i }}">{{ i }} ⭐</option>{% endfor %}
+  </select>
+  <label for="text">{{ t('review_text') }}</label>
+  <textarea id="text" name="text" maxlength="2000"></textarea>
+  <button type="submit">{{ t('leave_review') }}</button>
+</form>
+{% endif %}
+{% endblock %}

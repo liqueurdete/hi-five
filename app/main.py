@@ -4,17 +4,25 @@ from datetime import datetime, timedelta, timezone
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .auth import (COOKIE, create_session, destroy_session, hash_secret,
                    register_login_attempt, serializer, verify_secret)
-from .db import SessionLocal, User, get_db, init_db, load_states
+from .db import Photo, SessionLocal, User, get_db, init_db, load_states
+from .guards import require_admin, require_child, require_organiser, require_parent
 from .i18n import LANG_COOKIE, lang_for, translator
+from .routes import admin as admin_routes
+from .routes import events as events_routes
+from .routes import organiser as organiser_routes
+from .routes import parent as parent_routes
+from .web import current_user, render
 
 app = FastAPI(title="Hi-Five Malaysia")
-templates = Jinja2Templates(directory="app/templates")
+app.include_router(events_routes.router)
+app.include_router(organiser_routes.router)
+app.include_router(parent_routes.router)
+app.include_router(admin_routes.router)
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 init_db()
 if os.environ.get("SEED_ON_START", "1") == "1":
@@ -24,22 +32,6 @@ if os.environ.get("SEED_ON_START", "1") == "1":
             seed_run()
 
 CONSENT_VERSION = "v1.0-2026-12"
-
-
-def render(request: Request, name: str, ctx: dict, status_code: int = 200):
-    ctx.update({"request": request, "t": translator(request), "lang": lang_for(request)})
-    return templates.TemplateResponse(request, name, ctx, status_code=status_code)
-
-
-def current_user(request: Request, db: Session = Depends(get_db)):
-    raw = request.cookies.get(COOKIE)
-    if not raw:
-        return None
-    try:
-        uid = serializer.loads(raw).get("uid")
-    except Exception:
-        return None
-    return db.get(User, uid)
 
 
 @app.get("/health")
@@ -208,11 +200,6 @@ def organiser_signup(request: Request, db: Session = Depends(get_db), email: str
 
 # --- Parent ---
 
-def require_parent(user=Depends(current_user)) -> User:
-    if not user or user.role != "parent":
-        raise HTTPException(status_code=303, headers={"Location": "/login"})
-    return user
-
 
 @app.get("/parent")
 def parent_dashboard(request: Request, user: User = Depends(require_parent),
@@ -242,11 +229,6 @@ def add_child(request: Request, user: User = Depends(require_parent),
 
 # --- Child ---
 
-def require_child(user=Depends(current_user)) -> User:
-    if not user or user.role != "child":
-        raise HTTPException(status_code=303, headers={"Location": "/login/child"})
-    return user
-
 
 @app.get("/child")
 def child_dashboard(request: Request, user: User = Depends(require_child)):
@@ -255,25 +237,26 @@ def child_dashboard(request: Request, user: User = Depends(require_child)):
 
 # --- Organiser ---
 
-def require_organiser(user=Depends(current_user)) -> User:
-    if not user or user.role != "organiser":
-        raise HTTPException(status_code=303, headers={"Location": "/login"})
-    return user
-
 
 @app.get("/organiser")
-def organiser_dashboard(request: Request, user: User = Depends(require_organiser)):
-    return render(request, "dashboard.html", {"role": "organiser"})
+def organiser_dashboard(request: Request, user: User = Depends(require_organiser),
+                        db: Session = Depends(get_db)):
+    from .routes.organiser import own_events
+    from .db import Event
+    events = own_events(db, user)
+    photos_count = {}
+    for e in events:
+        photos_count[e.id] = db.scalar(select(func.count(Photo.id)).where(Photo.event_id == e.id))
+    return render(request, "dashboard.html", {"role": "organiser", "events": events,
+                                              "photos_count": photos_count})
 
 
 # --- Admin ---
 
-def require_admin(user=Depends(current_user)) -> User:
-    if not user or user.role != "admin":
-        raise HTTPException(status_code=303, headers={"Location": "/login/admin"})
-    return user
-
 
 @app.get("/admin")
-def admin_dashboard(request: Request, user: User = Depends(require_admin)):
-    return render(request, "dashboard.html", {"role": "admin"})
+def admin_dashboard(request: Request, user: User = Depends(require_admin),
+                    db: Session = Depends(get_db)):
+    from .routes.admin import waiting_organisers
+    return render(request, "dashboard.html", {"role": "admin",
+                                              "waiting": waiting_organisers(db)})

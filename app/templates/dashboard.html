@@ -20,8 +20,36 @@
   </form>
   <h2>Children</h2>
   <ul>{% for c in children %}<li>{{ c.nickname }} ({{ c.age_band }})</li>{% endfor %}</ul>
-  <p>{{ t('coming_soon') }}</p>
-{% else %}
-  <p>{{ t('coming_soon') }}</p>
+  <p><a href="/parent/requests">🔔 {{ t('requests_title') }}{% if pending_requests %} ({{ pending_requests }}){% endif %}</a></p>
+{% elif role == 'organiser' %}
+  {% if not user.approved %}<p class="error">{{ t('organiser_note') }}</p>{% endif %}
+  <p><a href="/organiser/events/new" class="btn">➕ {{ t('new_event') }}</a></p>
+  <ul class="event-list">
+  {% for e in events %}
+    <li>
+      <a href="/organiser/events/{{ e.id }}"><strong>{{ e.title }}</strong></a> —
+      {{ t('event_status_' ~ e.status) }}{% if not e.status == 'published' and not photos_count[e.id] %} · ⚠️ {{ t('error_photo_needed') }}{% endif %}
+      <br><small>{{ e.start_at | dmy }} · {{ t('topic_' ~ e.topic) }}</small>
+    </li>
+  {% else %}
+    <li>{{ t('no_events_yet') }}</li>
+  {% endfor %}
+  </ul>
+{% elif role == 'admin' %}
+  <h2>{{ t('approve_organisers') }}</h2>
+  <ul>
+  {% for o in waiting %}
+    <li>{{ o.display_name }} ({{ o.email }})
+      <form method="post" action="/admin/organisers/{{ o.id }}/approve" class="inline">
+        <button type="submit">✅ {{ t('approve') }}</button>
+      </form>
+      <form method="post" action="/admin/organisers/{{ o.id }}/reject" class="inline">
+        <button type="submit">❌ {{ t('reject') }}</button>
+      </form>
+    </li>
+  {% else %}
+    <li>{{ t('none_waiting') }}</li>
+  {% endfor %}
+  </ul>
 {% endif %}
 {% endblock %}

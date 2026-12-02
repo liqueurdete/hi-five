@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t('child_login_title') }}</h1>
+{% if error %}<p class="error">{{ t(error) }}</p>{% endif %}
+<form method="post" action="/login/child" class="kid">
+  <label for="nickname">{{ t('nickname') }}</label>
+  <input id="nickname" name="nickname" required autocomplete="off">
+  <label for="pin">{{ t('pin') }}</label>
+  <input id="pin" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">
+  <button type="submit">{{ t('log_in') }}</button>
+</form>
+{% endblock %}

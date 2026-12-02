@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>🐯 {{ t('site_name') }}</h1>
+  <p class="tagline">{{ t('tagline') }}</p>
+  <p>{{ t('home_intro') }}</p>
+  <p><a class="btn big" href="/login">{{ t('log_in') }}</a></p>
+</section>
+<section class="town-teaser">
+  <h2>{{ t('kids_town') }}</h2>
+  <p class="decor">🧭 🔬 📚 ⚽ 🎪 🎮 🏡 📮</p>
+  <p class="mascot">Harimau Hi-Five says: "Jom! Let's learn and play!"</p>
+</section>
+{% endblock %}

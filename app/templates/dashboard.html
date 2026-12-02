@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ t('dashboard') }} — {{ t('role_' ~ role) }}</h1>
+<p>👋 {{ t('welcome_back') }}</p>
+{% if role == 'parent' %}
+  {% if error %}<p class="error">{{ t(error) }}</p>{% endif %}
+  <h2>{{ t('add_child') }}</h2>
+  <form method="post" action="/parent/children">
+    <label for="nickname">{{ t('nickname') }}</label>
+    <input id="nickname" name="nickname" required maxlength="50" autocomplete="off">
+    <label for="pin">{{ t('pin') }}</label>
+    <input id="pin" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">
+    <label for="age_band">{{ t('age_band') }}</label>
+    <select id="age_band" name="age_band" required>
+      <option value="6-9">{{ t('age_6_9') }}</option>
+      <option value="10-12">{{ t('age_10_12') }}</option>
+      <option value="13-17">{{ t('age_13_17') }}</option>
+    </select>
+    <button type="submit">{{ t('add_child') }}</button>
+  </form>
+  <h2>Children</h2>
+  <ul>{% for c in children %}<li>{{ c.nickname }} ({{ c.age_band }})</li>{% endfor %}</ul>
+  <p>{{ t('coming_soon') }}</p>
+{% else %}
+  <p>{{ t('coming_soon') }}</p>
+{% endif %}
+{% endblock %}

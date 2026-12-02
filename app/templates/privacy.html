@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ t('privacy') }} — {{ t('site_name') }}{% endblock %}
+{% block content %}
+<h1>{{ t('privacy') }}</h1>
+<p>Hi-Five Malaysia follows Malaysia's Personal Data Protection Act 2010 (PDPA). We collect only
+what we need to run the service:</p>
+<ul>
+  <li><strong>Parents:</strong> email, password, display name and state.</li>
+  <li><strong>Children:</strong> a nickname and a 4-digit PIN only. We never ask for a child's
+  real name, IC/MyKad number, birth date, home address, phone number, photo, or any health,
+  religion, race or financial information.</li>
+  <li><strong>Organisers:</strong> email, password, organisation display name and state.</li>
+</ul>
+<p>Passwords and PINs are stored only as salted hashes. Sessions use a signed HttpOnly cookie
+that expires after 8 hours. We do not sell or share personal data with third parties. Event
+photos are provided by organisers. Demo data on this site is fictional.</p>
+<p>Questions or corrections: use the in-app feedback form (coming soon) or contact the site
+admin. This notice may be updated; material changes will be shown at sign-up.</p>
+{% endblock %}

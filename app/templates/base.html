@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ t('site_name') }}{% endblock %}</title>
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<header class="site-header">
+  <a href="/" class="brand">🐯 {{ t('site_name') }}</a>
+  <nav>
+    {% if user %}
+      <a href="/{{ user.role }}">{{ t('dashboard') }}</a>
+      <form method="post" action="/logout" class="inline"><button class="link">{{ t('log_out') }}</button></form>
+    {% else %}
+      <a href="/login">{{ t('log_in') }}</a>
+      <a href="/signup/parent">{{ t('sign_up') }}</a>
+    {% endif %}
+    <a class="lang" href="/lang/{{ 'ms' if lang == 'en' else 'en' }}">{{ t('lang_toggle') }}</a>
+  </nav>
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+<footer class="site-footer">
+  <p><a href="/privacy">{{ t('privacy') }}</a> · <a href="/terms">{{ t('terms') }}</a></p>
+  <p class="credits">{{ t('footer_credits') }}</p>
+</footer>
+</body>
+</html>

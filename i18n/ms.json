@@ -34,6 +34,7 @@
   "organiser_note": "Akaun penganjur perlu kelulusan admin sebelum digunakan.",
   "error_generic": "Sesuatu ralat berlaku. Sila cuba lagi.",
   "error_locked": "Terlalu banyak percubaan. Sila tunggu satu minit dan cuba lagi.",
+  "error_pending_approval": "Akaun penganjur anda sedang menunggu kelulusan admin.",
   "error_bad_credentials": "E-mel/kata laluan atau nama gelaran/PIN salah.",
   "error_email_taken": "E-mel tersebut telah didaftarkan.",
   "error_nickname_taken": "Nama gelaran tersebut telah digunakan.",

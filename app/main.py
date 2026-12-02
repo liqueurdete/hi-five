@@ -73,14 +73,17 @@ def terms(request: Request):
 def login_check(db: Session, user: User | None, email_or_nick: str, password: str,
                 expect_roles: tuple) -> User:
     if not user or user.role not in expect_roles:
-        raise HTTPException(status_code=403, detail="error_bad_credentials")
+        raise LoginError("error_bad_credentials")
     try:
         register_login_attempt(user, password, db)
     except HTTPException as e:
-        raise HTTPException(
-            status_code=403,
-            detail="error_locked" if e.detail == "locked" else "error_bad_credentials")
+        raise LoginError("error_locked" if e.detail == "locked" else "error_bad_credentials")
     return user
+
+
+class LoginError(HTTPException):
+    def __init__(self, key: str):
+        super().__init__(status_code=403, detail=key)
 
 
 @app.get("/login")
@@ -92,9 +95,12 @@ def login_page(request: Request):
 def login(request: Request, db: Session = Depends(get_db), email: str = Form(...),
           password: str = Form(...)):
     user = db.scalar(select(User).where(func.lower(User.email) == email.lower().strip()))
-    user = login_check(db, user, email, password, ("parent", "organiser"))
-    if user.role == "organiser" and not user.approved:
-        return render(request, "login.html", {"error": "error_bad_credentials"}, 403)
+    try:
+        user = login_check(db, user, email, password, ("parent", "organiser"))
+        if user.role == "organiser" and not user.approved:
+            raise LoginError("error_pending_approval")
+    except LoginError as e:
+        return render(request, "login.html", {"error": e.detail}, 403)
     resp = RedirectResponse(f"/{user.role}", status_code=303)
     create_session(resp, user.id)
     return resp
@@ -109,7 +115,10 @@ def child_login_page(request: Request):
 def child_login(request: Request, db: Session = Depends(get_db), nickname: str = Form(...),
                 pin: str = Form(...)):
     user = db.scalar(select(User).where(User.nickname == nickname.strip()))
-    user = login_check(db, user, nickname, pin, ("child",))
+    try:
+        user = login_check(db, user, nickname, pin, ("child",))
+    except LoginError as e:
+        return render(request, "login_child.html", {"error": e.detail}, 403)
     resp = RedirectResponse("/child", status_code=303)
     create_session(resp, user.id)
     return resp
@@ -124,7 +133,10 @@ def admin_login_page(request: Request):
 def admin_login(request: Request, db: Session = Depends(get_db), email: str = Form(...),
                 password: str = Form(...)):
     user = db.scalar(select(User).where(func.lower(User.email) == email.lower().strip()))
-    user = login_check(db, user, email, password, ("admin",))
+    try:
+        user = login_check(db, user, email, password, ("admin",))
+    except LoginError as e:
+        return render(request, "login_admin.html", {"error": e.detail}, 403)
     resp = RedirectResponse("/admin", status_code=303)
     create_session(resp, user.id)
     return resp
@@ -218,8 +230,9 @@ def add_child(request: Request, user: User = Depends(require_parent),
     elif db.scalar(select(User).where(User.nickname == nickname)):
         error = "error_nickname_taken"
     if error:
+        children = db.scalars(select(User).where(User.parent_id == user.id)).all()
         return render(request, "dashboard.html",
-                      {"role": "parent", "children": [], "error": error}, 403)
+                      {"role": "parent", "children": children, "error": error}, 403)
     child = User(role="child", nickname=nickname, password_hash=hash_secret(pin),
                  display_name=nickname, age_band=age_band, parent_id=user.id, approved=True)
     db.add(child)

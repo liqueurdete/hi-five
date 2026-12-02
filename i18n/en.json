@@ -34,6 +34,7 @@
   "organiser_note": "Organiser accounts need approval by an admin before use.",
   "error_generic": "Something went wrong. Please try again.",
   "error_locked": "Too many attempts. Please wait one minute and try again.",
+  "error_pending_approval": "Your organiser account is waiting for admin approval.",
   "error_bad_credentials": "Wrong email/password or nickname/PIN.",
   "error_email_taken": "That email is already registered.",
   "error_nickname_taken": "That nickname is taken.",

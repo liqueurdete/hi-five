@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 from PIL import Image, ImageDraw
 from sqlalchemy import select
 
-from .db import (Award, Event, Feedback, KeywordFilter, Letter, Photo, Request, Review,
+from .db import (Award, Event, KeywordFilter, Letter, Photo, Request, Review,
                  SessionLocal, User, KeywordFilter as KF, init_db)
 from .auth import hash_secret
 
@@ -43,12 +43,17 @@ def run():
     init_db()
     db = SessionLocal()
     # wipe
-    for model in (Review, Request, Award, Letter, Photo, Event, Feedback, KF, User):
+    for model in (Review, Request, Award, Letter, Photo, Event, KF, User):
         for row in db.scalars(select(model)):
             db.delete(row)
         db.commit()
 
-    admin_pw = os.environ.get("ADMIN_PASSWORD", "admin-demo-1234")
+    admin_pw = os.environ.get("ADMIN_PASSWORD")
+    if not admin_pw:
+        if os.environ.get("DATABASE_URL"):
+            raise RuntimeError("ADMIN_PASSWORD environment variable is required in production "
+                               "(set it when DATABASE_URL is configured).")
+        admin_pw = "admin-demo-1234"
     admin = User(role="admin", email="admin@demo.my", password_hash=hash_secret(admin_pw),
                  display_name="Admin", approved=True)
     p1 = User(role="parent", email="parent1@demo.my", password_hash=hash_secret("parent1234"),
@@ -119,9 +124,9 @@ def run():
     db.commit()
     db.add_all([
         Review(event_id=events[0].id, parent_id=p1.id, stars=5,
-               text="My son loved it! Great mentors."),
-        Review(event_id=events[4].id, parent_id=p2.id, stars=4, text="Fun pool sessions."),
-        Review(event_id=events[7].id, parent_id=p1.id, stars=5, text="Beautiful art class."),
+               text="[Demo] My son loved it! Great mentors."),
+        Review(event_id=events[4].id, parent_id=p2.id, stars=4, text="[Demo] Fun pool sessions."),
+        Review(event_id=events[7].id, parent_id=p1.id, stars=5, text="[Demo] Beautiful art class."),
     ])
     db.add_all([Letter(to_user_id=p1.id, title="Welcome to Hi-Five!",
                        body="Add a child and explore demo events."),
@@ -131,8 +136,6 @@ def run():
                        body="Play Treasure Path in the Game Room.")])
     db.add(Award(child_id=kids[0].id, event_id=events[0].id,
                  title="Robotics Starter Badge", points=10))
-    db.add(Feedback(role="parent", user_id=p1.id,
-                    text="Please add more free events near Petaling Jaya."))
     db.add(KF(word="judi"))
     db.commit()
     db.close()

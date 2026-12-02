@@ -1,15 +1,25 @@
 import os
+import secrets
 from datetime import datetime, timedelta, timezone
 
-from fastapi import Depends, HTTPException, Request, Response
-from itsdangerous import BadSignature, URLSafeSerializer
+from fastapi import HTTPException, Request, Response
+from itsdangerous import URLSafeSerializer
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
-from .db import SessionLocal, User, get_db
+from .db import User
+
+DATABASE_URL_SET = bool(os.environ.get("DATABASE_URL"))
+
+_secret = os.environ.get("SECRET_KEY")
+if not _secret:
+    if DATABASE_URL_SET:
+        raise RuntimeError("SECRET_KEY environment variable is required in production "
+                           "(set it when DATABASE_URL is configured).")
+    _secret = secrets.token_hex(32)
 
 pwd = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
-serializer = URLSafeSerializer(os.environ.get("SECRET_KEY", "dev-secret"), salt="hifive-session")
+serializer = URLSafeSerializer(_secret, salt="hifive-session")
 COOKIE = "session"
 LOCK_SECONDS = 60
 MAX_FAILED = 5
@@ -25,31 +35,11 @@ def verify_secret(s: str, h: str) -> bool:
 
 def create_session(response: Response, user_id: int):
     response.set_cookie(COOKIE, serializer.dumps({"uid": user_id}),
-                        max_age=8 * 3600, httponly=True, samesite="lax")
+                        max_age=8 * 3600, httponly=True, samesite="lax", secure=DATABASE_URL_SET)
 
 
 def destroy_session(response: Response):
     response.delete_cookie(COOKIE)
-
-
-def current_user(request: Request, db: Session = Depends(SessionLocal)) -> User | None:
-    raw = request.cookies.get(COOKIE)
-    if not raw:
-        return None
-    try:
-        uid = serializer.loads(raw).get("uid")
-    except BadSignature:
-        return None
-    return db.get(User, uid)
-
-
-def require_role(*roles):
-    def guard(user: User | None = Depends(current_user)):
-        if not user or user.role not in roles:
-            raise HTTPException(status_code=303, headers={"Location": "/login"},
-                                detail="login required")
-        return user
-    return guard
 
 
 def _aware(dt: datetime | None) -> datetime | None:

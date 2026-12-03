@@ -4,13 +4,13 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import func, select
 
 from .auth import COOKIE, serializer
-from .db import Request as Req
+from .db import MYT, Request as Req
 from .db import SessionLocal, User, get_db
 from .i18n import lang_for, translator
 
 templates = Jinja2Templates(directory="app/templates")
-templates.env.filters["dmy"] = lambda dt: dt.strftime("%d/%m/%Y") if dt else ""
-templates.env.filters["hm"] = lambda dt: dt.strftime("%H:%M") if dt else ""
+templates.env.filters["dmy"] = lambda dt: dt.astimezone(MYT).strftime("%d/%m/%Y") if dt else ""
+templates.env.filters["hm"] = lambda dt: dt.astimezone(MYT).strftime("%H:%M") if dt else ""
 
 
 def current_user(request: Request, db: SessionLocal = Depends(get_db)):

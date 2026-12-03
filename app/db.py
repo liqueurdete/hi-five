@@ -1,5 +1,5 @@
 import json, os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import (Boolean, DateTime, ForeignKey, Integer, LargeBinary,
                         String, Text, create_engine)
@@ -28,6 +28,10 @@ class Base(DeclarativeBase):
 
 def utcnow():
     return datetime.now(timezone.utc)
+
+
+# Malaysia time (UTC+8, no DST). Fixed offset, not zoneinfo: Windows has no tz database.
+MYT = timezone(timedelta(hours=8))
 
 
 class User(Base):

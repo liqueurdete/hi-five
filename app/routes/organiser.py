@@ -1,12 +1,12 @@
 """Organiser: create/edit events, photo upload, publish rules."""
-from datetime import datetime, timezone
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..db import Event, Photo, get_db, load_states
+from ..db import MYT, Event, Photo, get_db, load_states
 from ..guards import require_organiser
 from ..photos import process_photo
 from ..web import render
@@ -33,7 +33,7 @@ def own_event_or_404(db: Session, user, event_id: int) -> Event:
 def _parse_dt(val: str) -> datetime:
     for fmt in ("%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M"):
         try:
-            return datetime.strptime(val.strip(), fmt).replace(tzinfo=timezone.utc)
+            return datetime.strptime(val.strip(), fmt).replace(tzinfo=MYT)
         except ValueError:
             pass
     raise HTTPException(status_code=400, detail="error_bad_datetime")

@@ -2,12 +2,12 @@
 import io
 import os
 import random
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 
 from PIL import Image, ImageDraw
 from sqlalchemy import select
 
-from .db import (Award, Event, KeywordFilter, Letter, Photo, Request, Review,
+from .db import (Award, Event, KeywordFilter, Letter, MYT, Photo, Request, Review,
                  SessionLocal, User, KeywordFilter as KF, init_db)
 from .auth import hash_secret
 
@@ -101,10 +101,11 @@ def run():
                       "Pulau Pinang": [5.4141, 100.3288], "Johor": [1.4927, 103.7414],
                       "Sarawak": [1.5523, 110.3592], "Sabah": [5.9804, 116.0753]}
     events = []
-    now = datetime.now(timezone.utc)
+    today_myt = datetime.now(MYT).date()
     for i, (title, topic, band, price, state, days_ahead) in enumerate(event_defs):
         org = organisers[i % 4]
-        start = now + timedelta(days=days_ahead, hours=10)
+        start = datetime.combine(today_myt + timedelta(days=days_ahead),
+                                 time(10, 0), tzinfo=MYT)
         ev = Event(organiser_id=org.id, title=title,
                    description=f"A demo {topic} activity for kids by {org.display_name} (fictional demo data).",
                    topic=topic, age_band=band, price_rm=price, start_at=start,

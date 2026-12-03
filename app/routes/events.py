@@ -1,13 +1,14 @@
 """Public + logged-in event search, event detail, photos, map."""
+import json as _json
 import math
-from datetime import datetime, timezone
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from ..db import Event, Photo, Request as Req, Review, User, get_db, load_states
+from ..db import MYT, Event, Photo, Request as Req, Review, User, get_db, load_states
 from ..guards import require_child, require_parent
 from ..web import current_user, render
 
@@ -34,13 +35,13 @@ def search_events(db: Session, q: str = "", topic: str = "", state: str = "",
         stmt = stmt.where(Event.age_band == age_band)
     if date_from.strip():
         try:
-            d = datetime.strptime(date_from.strip(), "%Y-%m-%d").replace(tzinfo=timezone.utc)
+            d = datetime.strptime(date_from.strip(), "%Y-%m-%d").replace(tzinfo=MYT)
             stmt = stmt.where(Event.end_at >= d)
         except ValueError:
             pass
     if date_to.strip():
         try:
-            d = datetime.strptime(date_to.strip(), "%Y-%m-%d").replace(tzinfo=timezone.utc)
+            d = datetime.strptime(date_to.strip(), "%Y-%m-%d").replace(tzinfo=MYT)
             stmt = stmt.where(Event.start_at <= d)
         except ValueError:
             pass
@@ -93,6 +94,9 @@ def all_events_map(db: Session = Depends(get_db)):
 
 @router.get("/events/{event_id}/map", response_class=HTMLResponse)
 def event_map(event_id: int, db: Session = Depends(get_db)):
+    event = db.get(Event, event_id)
+    if not event or event.status != "published":
+        raise HTTPException(status_code=404)
     return _map_page(db, event_id)
 
 
@@ -169,7 +173,7 @@ def _map_page(db: Session, event_id: int) -> str:
     events = [e for e in events if e]
     pins = [{"id": e.id, "title": e.title, "lat": e.lat, "lng": e.lng} for e in events]
     center = pins[0] if pins else {"lat": 3.139, "lng": 101.6869}
-    import json as _json
+    pins_json = _json.dumps(pins).replace("<", "\\u003c")
     return f"""<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Map</title>
@@ -178,9 +182,13 @@ def _map_page(db: Session, event_id: int) -> str:
 <div id="map"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
-var pins = {_json.dumps(pins)};
+var pins = {pins_json};
 var map = L.map('map').setView([{center['lat']}, {center['lng']}], 11);
 L.tileLayer('https://tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png',
   {{attribution: '&copy; OpenStreetMap contributors'}}).addTo(map);
-pins.forEach(function(p) {{ L.marker([p.lat, p.lng]).addTo(map).bindPopup(p.title); }});
+pins.forEach(function(p) {{
+  var el = document.createElement('div');
+  el.textContent = p.title;
+  L.marker([p.lat, p.lng]).addTo(map).bindPopup(el);
+}});
 </script></body></html>"""

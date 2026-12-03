@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from ..db import MYT, Award, Event, Letter, Photo, Request as Req, User, get_db, load_states
 from ..guards import require_organiser
 from ..photos import process_photo
+from ..routes.admin import event_matches_filters
 from ..web import render
 
 router = APIRouter()
@@ -104,6 +105,13 @@ def create_event(request: Request, user=Depends(require_organiser),
                       {"event": e, "states": load_states(), "topics": TOPICS,
                        "age_bands": AGE_BANDS, "modes": MODES, "error": "error_photo_needed"},
                       400)
+    if action == "publish" and user.approved and event_matches_filters(db, e):
+        e.status = "flagged"
+        db.commit()
+        return render(request, "event_form.html",
+                      {"event": e, "states": load_states(), "topics": TOPICS,
+                       "age_bands": AGE_BANDS, "modes": MODES, "error": "error_flagged"},
+                      400)
     e.status = "published" if action == "publish" and user.approved else "draft"
     db.commit()
     return RedirectResponse("/organiser", status_code=303)
@@ -145,6 +153,14 @@ def update_event(event_id: int, request: Request, user=Depends(require_organiser
                            "error": "error_photo_needed"}, 400)
         if not user.approved:
             raise HTTPException(status_code=403)
+        if event_matches_filters(db, e):
+            e.status = "flagged"
+            db.commit()
+            return render(request, "event_form.html",
+                          {"event": e, "photos": db.scalars(select(Photo).where(Photo.event_id == e.id)).all(),
+                           "states": load_states(), "topics": TOPICS,
+                           "age_bands": AGE_BANDS, "modes": MODES,
+                           "error": "error_flagged"}, 400)
         e.status = "published"
     elif action == "draft":
         e.status = "draft"

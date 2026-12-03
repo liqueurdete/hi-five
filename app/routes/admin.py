@@ -20,6 +20,11 @@ def event_haystack(e: Event) -> str:
     return " ".join([e.title or "", e.description or "", e.venue_name or ""]).lower()
 
 
+def event_matches_filters(db: Session, e: Event) -> bool:
+    words = [w.word.lower() for w in db.scalars(select(KeywordFilter)).all()]
+    return any(w in event_haystack(e) for w in words)
+
+
 def flag_events_matching(db: Session, word: str):
     """Set published events containing the word (title/description/venue) to flagged."""
     word = word.lower()

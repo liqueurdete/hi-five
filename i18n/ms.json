@@ -96,6 +96,7 @@
   "publish": "Terbitkan",
   "delete": "Padam",
   "error_photo_needed": "Anda perlu sekurang-kurangnya satu foto sebelum menerbitkan.",
+  "error_flagged": "Acara ini tidak dapat diterbitkan kerana mengandungi perkataan yang disekat. Sila sunting dan cuba lagi.",
   "mode_onsite": "Di lokasi",
   "mode_online": "Dalam talian",
   "requests_title": "Permintaan acara",

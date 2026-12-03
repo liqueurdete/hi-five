@@ -96,6 +96,7 @@
   "publish": "Publish",
   "delete": "Delete",
   "error_photo_needed": "You need at least one photo before publishing.",
+  "error_flagged": "This event cannot be published because it contains a restricted word. Please edit it and try again.",
   "mode_onsite": "Onsite",
   "mode_online": "Online",
   "requests_title": "Event requests",

@@ -59,7 +59,6 @@ def for_you(request: Request, user: User = Depends(require_child)):
 # --- Treasure Path: run state lives server-side only; answers never reach the browser ---
 
 _runs: dict[int, dict] = {}
-STEPS_PER_RUN = 8
 GEM_CHANCE, QUESTION_CHANCE = 0.45, 0.80  # else bomb
 
 
@@ -116,6 +115,7 @@ def game_door(request: Request, door: str = Form(...),
         if not q:
             r["last"] = "gem"
             user.gems += 1
+            r["gems"] += 1
             db.commit()
         else:
             r["q"] = q.id

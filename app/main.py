@@ -1,4 +1,6 @@
+import logging
 import os
+import re
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
@@ -7,6 +9,8 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+
+logger = logging.getLogger("hifive")
 
 from .auth import (COOKIE, create_session, destroy_session, hash_secret,
                    register_login_attempt, serializer, verify_secret)
@@ -98,7 +102,8 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
     if exc.status_code in (303, 307) or "Location" in (exc.headers or {}):
         return RedirectResponse(exc.headers["Location"], status_code=exc.status_code)
     if request.url.path.startswith("/photo/") or request.url.path.startswith("/static/"):
-        raise exc
+        from fastapi.responses import PlainTextResponse
+        return PlainTextResponse("Not Found", status_code=exc.status_code)
     return render(request, "error.html",
                   {"code": exc.status_code,
                    "message": exc.detail if isinstance(exc.detail, str) else None},
@@ -107,7 +112,37 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
 
 @app.exception_handler(Exception)
 async def server_error_handler(request: Request, exc: Exception):
+    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
     return render(request, "error.html", {"code": 500, "message": None}, 500)
+
+
+# --- Per-IP failed-login rate limit (in memory, no new dependencies) ---
+
+LOGIN_LIMIT_MAX = 10
+LOGIN_LIMIT_WINDOW = timedelta(minutes=5)
+_failed_logins: dict[str, list[datetime]] = {}
+
+
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client else "?"
+
+
+def login_rate_limited(request: Request) -> bool:
+    """True once an IP has too many failed login attempts in the window."""
+    ip = _client_ip(request)
+    now = datetime.now(timezone.utc)
+    recent = [t for t in _failed_logins.get(ip, [])
+              if now - t < LOGIN_LIMIT_WINDOW]
+    return len(recent) >= LOGIN_LIMIT_MAX
+
+
+def record_failed_login(request: Request):
+    ip = _client_ip(request)
+    now = datetime.now(timezone.utc)
+    recent = [t for t in _failed_logins.get(ip, [])
+              if now - t < LOGIN_LIMIT_WINDOW]
+    recent.append(now)
+    _failed_logins[ip] = recent
 
 
 def login_check(db: Session, user: User | None, email_or_nick: str, password: str,
@@ -134,12 +169,15 @@ def login_page(request: Request):
 @app.post("/login")
 def login(request: Request, db: Session = Depends(get_db), email: str = Form(...),
           password: str = Form(...)):
+    if login_rate_limited(request):
+        return render(request, "login.html", {"error": "error_locked"}, 403)
     user = db.scalar(select(User).where(func.lower(User.email) == email.lower().strip()))
     try:
         user = login_check(db, user, email, password, ("parent", "organiser"))
         if user.role == "organiser" and not user.approved:
             raise LoginError("error_pending_approval")
     except LoginError as e:
+        record_failed_login(request)
         return render(request, "login.html", {"error": e.detail}, 403)
     resp = RedirectResponse(f"/{user.role}", status_code=303)
     create_session(resp, user.id)
@@ -154,10 +192,13 @@ def child_login_page(request: Request):
 @app.post("/login/child")
 def child_login(request: Request, db: Session = Depends(get_db), nickname: str = Form(...),
                 pin: str = Form(...)):
+    if login_rate_limited(request):
+        return render(request, "login_child.html", {"error": "error_locked"}, 403)
     user = db.scalar(select(User).where(User.nickname == nickname.strip()))
     try:
         user = login_check(db, user, nickname, pin, ("child",))
     except LoginError as e:
+        record_failed_login(request)
         return render(request, "login_child.html", {"error": e.detail}, 403)
     resp = RedirectResponse("/child", status_code=303)
     create_session(resp, user.id)
@@ -172,21 +213,37 @@ def admin_login_page(request: Request):
 @app.post("/login/admin")
 def admin_login(request: Request, db: Session = Depends(get_db), email: str = Form(...),
                 password: str = Form(...)):
+    if login_rate_limited(request):
+        return render(request, "login_admin.html", {"error": "error_locked"}, 403)
     user = db.scalar(select(User).where(func.lower(User.email) == email.lower().strip()))
     try:
         user = login_check(db, user, email, password, ("admin",))
     except LoginError as e:
+        record_failed_login(request)
         return render(request, "login_admin.html", {"error": e.detail}, 403)
     resp = RedirectResponse("/admin", status_code=303)
     create_session(resp, user.id)
     return resp
 
 
-@app.get("/logout")
+@app.post("/logout")
 def logout():
     resp = RedirectResponse("/", status_code=303)
     destroy_session(resp)
     return resp
+
+
+def validate_signup(db: Session, email: str, password: str, display_name: str,
+                    state: str) -> str | None:
+    if len(password) < 8:
+        return "error_password_short"
+    if not 1 <= len(display_name.strip()) <= 100:
+        return "error_display_name"
+    if len(email.strip()) > 255 or "@" not in email:
+        return "error_email_bad"
+    if state not in load_states():
+        return "error_state"
+    return None
 
 
 def signup_user(db: Session, role: str, email: str, password: str, display_name: str,
@@ -211,13 +268,17 @@ def parent_signup(request: Request, db: Session = Depends(get_db), email: str = 
     if not consent:
         return render(request, "signup_parent.html",
                       {"states": load_states(), "error": "error_consent"}, 403)
-    try:
-        user = signup_user(db, "parent", email, password, display_name, state)
-        db.add(user)
-        db.commit()
-    except HTTPException as e:
+    error = validate_signup(db, email, password, display_name, state)
+    if not error:
+        try:
+            user = signup_user(db, "parent", email, password, display_name, state)
+            db.add(user)
+            db.commit()
+        except HTTPException as e:
+            error = e.detail
+    if error:
         return render(request, "signup_parent.html",
-                      {"states": load_states(), "error": e.detail}, 403)
+                      {"states": load_states(), "error": error}, 403)
     resp = RedirectResponse("/parent", status_code=303)
     create_session(resp, user.id)
     return resp
@@ -235,14 +296,18 @@ def organiser_signup(request: Request, db: Session = Depends(get_db), email: str
     if not consent:
         return render(request, "signup_organiser.html",
                       {"states": load_states(), "error": "error_consent"}, 403)
-    try:
-        user = signup_user(db, "organiser", email, password, display_name, state)
-        user.approved = False
-        db.add(user)
-        db.commit()
-    except HTTPException as e:
+    error = validate_signup(db, email, password, display_name, state)
+    if not error:
+        try:
+            user = signup_user(db, "organiser", email, password, display_name, state)
+            user.approved = False
+            db.add(user)
+            db.commit()
+        except HTTPException as e:
+            error = e.detail
+    if error:
         return render(request, "signup_organiser.html",
-                      {"states": load_states(), "error": e.detail}, 403)
+                      {"states": load_states(), "error": error}, 403)
     return render(request, "login.html", {"error": None, "just_signed_up": "organiser_pending"})
 
 
@@ -260,9 +325,13 @@ def add_child(request: Request, user: User = Depends(require_parent),
               age_band: str = Form(...)):
     nickname = nickname.strip()
     error = None
-    if not pin.isdigit() or len(pin) != 4:
+    if not re.fullmatch(r"[A-Za-z0-9_]{2,20}", nickname):
+        error = "error_nickname_bad"
+    elif not pin.isdigit() or len(pin) != 4:
         error = "error_pin"
-    elif db.scalar(select(User).where(User.nickname == nickname)):
+    elif age_band not in ("6-9", "10-12", "13-17"):
+        error = "error_age_band"
+    elif db.scalar(select(User).where(func.lower(User.nickname) == func.lower(nickname))):
         error = "error_nickname_taken"
     if error:
         children = db.scalars(select(User).where(User.parent_id == user.id)).all()

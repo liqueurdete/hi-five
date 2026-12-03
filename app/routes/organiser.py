@@ -1,11 +1,13 @@
 """Organiser: create/edit events, photo upload, publish rules."""
-from datetime import datetime
+import math
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from ..constants import AGE_BANDS, MODES, TOPICS
 from ..db import MYT, Award, Event, Letter, Photo, Request as Req, User, get_db, load_states
 from ..guards import require_organiser
 from ..photos import process_photo
@@ -13,10 +15,6 @@ from ..routes.admin import event_matches_filters
 from ..web import render
 
 router = APIRouter()
-
-TOPICS = ["stem", "coding", "sports", "arts", "reading", "other"]
-AGE_BANDS = ["6-9", "10-12", "13-17"]
-MODES = ["onsite", "online"]
 
 
 def own_events(db: Session, user):
@@ -34,7 +32,7 @@ def own_event_or_404(db: Session, user, event_id: int) -> Event:
 def _parse_dt(val: str) -> datetime:
     for fmt in ("%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M"):
         try:
-            return datetime.strptime(val.strip(), fmt).replace(tzinfo=MYT)
+            return datetime.strptime(val.strip(), fmt).replace(tzinfo=MYT).astimezone(timezone.utc)
         except ValueError:
             pass
     raise HTTPException(status_code=400, detail="error_bad_datetime")
@@ -53,6 +51,8 @@ def _event_from_form(db: Session, user, event: Event | None, form: dict,
         e.price_rm = 0
     e.start_at = _parse_dt(form["start_at"])
     e.end_at = _parse_dt(form["end_at"])
+    if e.end_at <= e.start_at:
+        raise HTTPException(status_code=400, detail="error_end_before_start")
     e.venue_name = form.get("venue_name", "").strip()[:200]
     e.state = form["state"]
     e.district = form.get("district", "").strip()[:100]
@@ -60,6 +60,9 @@ def _event_from_form(db: Session, user, event: Event | None, form: dict,
     try:
         e.lat = float(form["lat"]) if form.get("lat", "").strip() else None
         e.lng = float(form["lng"]) if form.get("lng", "").strip() else None
+        if not (math.isfinite(e.lat) and math.isfinite(e.lng)
+                and -90 <= e.lat <= 90 and -180 <= e.lng <= 180):
+            e.lat = e.lng = None
     except ValueError:
         e.lat = e.lng = None
     new_photos = []
@@ -98,7 +101,12 @@ def create_event(request: Request, user=Depends(require_organiser),
     form = dict(title=title, description=description, topic=topic, age_band=age_band,
                 price_rm=price_rm, start_at=start_at, end_at=end_at, venue_name=venue_name,
                 state=state, district=district, lat=lat, lng=lng, mode=mode)
-    e = _event_from_form(db, user, None, form, photos)
+    try:
+        e = _event_from_form(db, user, None, form, photos)
+    except HTTPException as ex:
+        return render(request, "event_form.html",
+                      {"event": None, "states": load_states(), "topics": TOPICS,
+                       "age_bands": AGE_BANDS, "modes": MODES, "error": ex.detail}, 400)
     if action == "publish" and not db.scalar(select(Photo).where(Photo.event_id == e.id)):
         db.commit()
         return render(request, "event_form.html",
@@ -143,7 +151,14 @@ def update_event(event_id: int, request: Request, user=Depends(require_organiser
     form = dict(title=title, description=description, topic=topic, age_band=age_band,
                 price_rm=price_rm, start_at=start_at, end_at=end_at, venue_name=venue_name,
                 state=state, district=district, lat=lat, lng=lng, mode=mode)
-    _event_from_form(db, user, e, form, photos)
+    try:
+        _event_from_form(db, user, e, form, photos)
+    except HTTPException as ex:
+        return render(request, "event_form.html",
+                      {"event": e, "photos": db.scalars(
+                          select(Photo).where(Photo.event_id == e.id)).all(),
+                       "states": load_states(), "topics": TOPICS,
+                       "age_bands": AGE_BANDS, "modes": MODES, "error": ex.detail}, 400)
     if action == "publish":
         if not db.scalar(select(Photo).where(Photo.event_id == e.id)):
             db.commit()
@@ -225,7 +240,8 @@ def delete_photo(photo_id: int, user=Depends(require_organiser),
     if not p or not e or e.organiser_id != user.id:
         raise HTTPException(status_code=404)
     db.delete(p)
-    if e.status == "published":
+    if e.status == "published" and db.scalar(
+            select(func.count(Photo.id)).where(Photo.event_id == e.id)) == 0:
         e.status = "draft"  # cannot stay published without a photo
     db.commit()
     return RedirectResponse(f"/organiser/events/{e.id}", status_code=303)

@@ -1,21 +1,19 @@
 """Public + logged-in event search, event detail, photos, map."""
 import json as _json
 import math
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from ..constants import AGE_BANDS, TOPICS
 from ..db import MYT, Event, Photo, Request as Req, Review, User, get_db, load_states
 from ..guards import require_child, require_parent
 from ..web import current_user, render
 
 router = APIRouter()
-
-TOPICS = ["stem", "coding", "sports", "arts", "reading", "other"]
-AGE_BANDS = ["6-9", "10-12", "13-17"]
 
 
 def search_events(db: Session, q: str = "", topic: str = "", state: str = "",
@@ -35,14 +33,16 @@ def search_events(db: Session, q: str = "", topic: str = "", state: str = "",
         stmt = stmt.where(Event.age_band == age_band)
     if date_from.strip():
         try:
-            d = datetime.strptime(date_from.strip(), "%Y-%m-%d").replace(tzinfo=MYT)
+            d = (datetime.strptime(date_from.strip(), "%Y-%m-%d")
+                 .replace(tzinfo=MYT).astimezone(timezone.utc))
             stmt = stmt.where(Event.end_at >= d)
         except ValueError:
             pass
     if date_to.strip():
         try:
-            d = datetime.strptime(date_to.strip(), "%Y-%m-%d").replace(tzinfo=MYT)
-            stmt = stmt.where(Event.start_at <= d)
+            d = (datetime.strptime(date_to.strip(), "%Y-%m-%d")
+                 .replace(tzinfo=MYT).astimezone(timezone.utc))
+            stmt = stmt.where(Event.start_at < d + timedelta(days=1))
         except ValueError:
             pass
     return db.scalars(stmt.order_by(Event.start_at)).all()
@@ -77,9 +77,9 @@ def events(request: Request, db: Session = Depends(get_db), q: str = "", topic: 
         topics = superpower_topics(user.superpower)
         results = [e for e in results if e.topic in topics] if topics else results
     first_photo = {}
-    for e in results:
-        p = db.scalar(select(Photo).where(Photo.event_id == e.id))
-        first_photo[e.id] = p.id if p else None
+    for pid, eid in db.execute(select(Photo.id, Photo.event_id)
+                               .where(Photo.event_id.in_([e.id for e in results]))).all():
+        first_photo.setdefault(eid, pid)
     return render(request, "events.html", {
         "events": results, "first_photo": first_photo, "states": load_states(),
         "topics": TOPICS, "age_bands": AGE_BANDS,
@@ -125,9 +125,15 @@ def event_detail(request: Request, event_id: int, db: Session = Depends(get_db))
 
 
 @router.get("/photo/{photo_id}")
-def photo(photo_id: int, db: Session = Depends(get_db)):
+def photo(photo_id: int, request: Request, db: Session = Depends(get_db)):
     p = db.get(Photo, photo_id)
-    if not p:
+    e = db.get(Event, p.event_id) if p else None
+    if not p or not e:
+        raise HTTPException(status_code=404)
+    user = current_user(request, db)
+    if e.status != "published" and not (
+            user and (user.role == "admin"
+                      or (user.role == "organiser" and e.organiser_id == user.id))):
         raise HTTPException(status_code=404)
     return Response(content=p.data, media_type=p.mime,
                     headers={"Cache-Control": "public, max-age=86400"})

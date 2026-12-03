@@ -1,6 +1,9 @@
 """Shared template rendering + current_user helper (used by main and all routers)."""
+from datetime import timezone
+
 from fastapi import Depends, Request
 from fastapi.templating import Jinja2Templates
+from itsdangerous import BadSignature, SignatureExpired
 from sqlalchemy import func, select
 
 from .auth import COOKIE, serializer
@@ -8,9 +11,19 @@ from .db import MYT, Request as Req
 from .db import SessionLocal, User, get_db
 from .i18n import lang_for, translator
 
+SESSION_MAX_AGE = 8 * 3600
+
+
+def _utc(dt):
+    """SQLite drops tzinfo; a naive datetime from the DB is always UTC."""
+    if dt is not None and dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
+
+
 templates = Jinja2Templates(directory="app/templates")
-templates.env.filters["dmy"] = lambda dt: dt.astimezone(MYT).strftime("%d/%m/%Y") if dt else ""
-templates.env.filters["hm"] = lambda dt: dt.astimezone(MYT).strftime("%H:%M") if dt else ""
+templates.env.filters["dmy"] = lambda dt: _utc(dt).astimezone(MYT).strftime("%d/%m/%Y") if dt else ""
+templates.env.filters["hm"] = lambda dt: _utc(dt).astimezone(MYT).strftime("%H:%M") if dt else ""
 
 
 def current_user(request: Request, db: SessionLocal = Depends(get_db)):
@@ -18,8 +31,8 @@ def current_user(request: Request, db: SessionLocal = Depends(get_db)):
     if not raw:
         return None
     try:
-        uid = serializer.loads(raw).get("uid")
-    except Exception:
+        uid = serializer.loads(raw, max_age=SESSION_MAX_AGE).get("uid")
+    except (SignatureExpired, BadSignature):
         return None
     return db.get(User, uid)
 

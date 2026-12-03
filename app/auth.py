@@ -3,7 +3,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, Request, Response
-from itsdangerous import URLSafeSerializer
+from itsdangerous import URLSafeTimedSerializer
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
@@ -19,7 +19,7 @@ if not _secret:
     _secret = secrets.token_hex(32)
 
 pwd = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
-serializer = URLSafeSerializer(_secret, salt="hifive-session")
+serializer = URLSafeTimedSerializer(_secret, salt="hifive-session")
 COOKIE = "session"
 LOCK_SECONDS = 60
 MAX_FAILED = 5

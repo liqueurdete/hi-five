@@ -105,7 +105,7 @@ def run():
     for i, (title, topic, band, price, state, days_ahead) in enumerate(event_defs):
         org = organisers[i % 4]
         start = datetime.combine(today_myt + timedelta(days=days_ahead),
-                                 time(10, 0), tzinfo=MYT)
+                                 time(10, 0), tzinfo=MYT).astimezone(timezone.utc)
         ev = Event(organiser_id=org.id, title=title,
                    description=f"A demo {topic} activity for kids by {org.display_name} (fictional demo data).",
                    topic=topic, age_band=band, price_rm=price, start_at=start,

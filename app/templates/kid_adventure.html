@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ t('adventure_title') }} — {{ t('site_name') }}{% endblock %}
+{% block content %}
+<p><a href="/child">⬅ {{ t('back_to_town') }}</a></p>
+<div id="adventure" class="adventure"
+     data-lang="{{ lang }}"
+     data-sp="{{ user.superpower or '' }}">
+  <div class="mascot-box">
+    <span class="mascot-face">🐯</span>
+    <p id="mascot-line">{{ t('adventure_title') }}</p>
+  </div>
+  <div id="quiz-area">
+    <button id="start-btn" class="btn big">{{ t('start_adventure') }}</button>
+    <button id="speak-btn" class="btn" hidden>🔊 {{ t('read_aloud') }}</button>
+    <p id="progress"></p>
+    <div id="question-box" hidden>
+      <p id="question-text" class="question-text"></p>
+      <div class="choice-row">
+        <button id="choice-a" class="btn choice"></button>
+        <button id="choice-b" class="btn choice"></button>
+      </div>
+    </div>
+    <p><button id="back-btn" class="link" hidden>⬅ {{ t('back') }}</button></p>
+    <div id="result-box" hidden>
+      <h2 id="result-name"></h2>
+      <p id="result-desc" class="mascot"></p>
+      <p><small>{{ t('saved_superpower') }}</small></p>
+      <a href="/child/foryou" class="btn">{{ t('for_you_title') }} ➡</a>
+    </div>
+  </div>
+</div>
+<script id="adventure-data" type="application/json">{{ adventure | tojson }}</script>
+<script src="/static/js/adventure.js" defer></script>
+{% endblock %}

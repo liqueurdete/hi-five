@@ -1,0 +1,98 @@
+{
+  "intro_en": "Hi! I am Harimau Hi-Five! Answer 10 questions and I will reveal your superpower!",
+  "intro_ms": "Hai! Saya Harimau Hi-Five! Jawab 10 soalan dan saya akan dedahkan kuasa super anda!",
+  "result_en": "Your superpower is:",
+  "result_ms": "Kuasa super anda ialah:",
+  "questions": [
+    {
+      "en": "Do you like taking things apart to see how they work?",
+      "ms": "Adakah anda suka membuka barang untuk tahu cara ia berfungsi?",
+      "a_en": "Yes, I love finding out how things work",
+      "a_ms": "Ya, saya suka mencari tahu cara sesuatu berfungsi",
+      "b_en": "No, I prefer doing other things",
+      "b_ms": "Tidak, saya lebih suka benda lain",
+      "a": "builder", "b": "explorer"
+    },
+    {
+      "en": "A new place opens near you. What do you do first?",
+      "ms": "Sebuah tempat baharu buka berhampiran anda. Apa anda buat dulu?",
+      "a_en": "Map out every corner and explore it",
+      "a_ms": "Terokai setiap sudut tempat itu",
+      "b_en": "Bring friends and plan a fun trip",
+      "b_ms": "Bawa kawan dan rancang lawatan seronok",
+      "a": "explorer", "b": "leader"
+    },
+    {
+      "en": "You have paper, glue and colours. What do you make?",
+      "ms": "Anda ada kertas, gam dan warna. Apa yang anda buat?",
+      "a_en": "A drawing or a colourful craft",
+      "a_ms": "Lukisan atau kraftangan berwarna",
+      "b_en": "A tidy box to keep everything sorted",
+      "b_ms": "Kotak rapi untuk menyusun barang",
+      "a": "creator", "b": "organiser"
+    },
+    {
+      "en": "A friend is sad because they lost their pencil case.",
+      "ms": "Kawan anda sedih kerana kehilangan kotak pensel.",
+      "a_en": "Help them look for it",
+      "a_ms": "Bantu dia mencarinya",
+      "b_en": "Tell a joke to cheer them up",
+      "b_ms": "Buat lawak untuk sukaikan dia",
+      "a": "helper", "b": "leader"
+    },
+    {
+      "en": "Your team has a big project. What is your role?",
+      "ms": "Pasukan anda ada projek besar. Apa peranan anda?",
+      "a_en": "I plan the steps and keep everyone on time",
+      "a_ms": "Saya rancang langkah dan jaga masa semua orang",
+      "b_en": "I build or make the actual thing",
+      "b_ms": "Saya bina atau hasilkan benda itu",
+      "a": "organiser", "b": "builder"
+    },
+    {
+      "en": "What sounds like the best weekend?",
+      "ms": "Manakah hujung minggu yang paling seronok?",
+      "a_en": "A hike in the jungle or a trip somewhere new",
+      "a_ms": "Mendaki hutan atau pergi ke tempat baharu",
+      "b_en": "Painting, music or making a video",
+      "b_ms": "Melukis, muzik atau membuat video",
+      "a": "explorer", "b": "creator"
+    },
+    {
+      "en": "Your class is collecting donations. What do you do?",
+      "ms": "Kelas anda mengutip derma. Apa yang anda buat?",
+      "a_en": "Make a poster to attract everyone",
+      "a_ms": "Buat poster untuk menarik semua orang",
+      "b_en": "Go door to door and talk to people",
+      "b_ms": "Pergi pintu ke pintu dan berbual",
+      "a": "creator", "b": "helper"
+    },
+    {
+      "en": "You find a robot kit at home. What happens next?",
+      "ms": "Anda jumpa kit robot di rumah. Apa yang berlaku seterusnya?",
+      "a_en": "I build it right away, step by step",
+      "a_ms": "Saya terus bina, langkah demi langkah",
+      "b_en": "I read everything first, then build",
+      "b_ms": "Saya baca dulu semuanya, kemudian bina",
+      "a": "builder", "b": "organiser"
+    },
+    {
+      "en": "In a game, your team is losing. What do you do?",
+      "ms": "Dalam satu permainan, pasukan anda kalah. Apa anda buat?",
+      "a_en": "Cheer loudly and get everyone moving",
+      "a_ms": "Sorak kuat dan gerakkan semua orang",
+      "b_en": "Quietly find the weak spot and help",
+      "b_ms": "Senyap-senyap cari kelemahan dan bantu",
+      "a": "leader", "b": "helper"
+    },
+    {
+      "en": "What would you love to be famous for one day?",
+      "ms": "Apakah yang anda ingin terkenal satu hari nanti?",
+      "a_en": "Inventing or building something amazing",
+      "a_ms": "Mereka atau membina sesuatu yang hebat",
+      "b_en": "Discovering new places or things",
+      "b_ms": "Menemui tempat atau perkara baharu",
+      "a": "builder", "b": "explorer"
+    }
+  ]
+}

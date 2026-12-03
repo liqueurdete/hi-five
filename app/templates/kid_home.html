@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ t('my_home_title') }} — {{ t('site_name') }}{% endblock %}
+{% block content %}
+<p><a href="/child">⬅ {{ t('back_to_town') }}</a></p>
+<h1>🏡 {{ t('my_home_title') }}</h1>
+
+<div class="home-stats">
+  <p>💎 {{ t('gem_count') }}: <strong>{{ user.gems }}</strong></p>
+  <p>🏅 {{ t('points') }}: <strong>{{ user.points }}</strong></p>
+  <p>⭐ {{ t('my_superpower') }}:
+    {% if user.superpower %}<strong>{{ t('superpower_' ~ user.superpower | lower) }}</strong>
+    {% else %}{{ t('no_superpower') }} <a href="/child/adventure">{{ t('adventure_title') }} ➡</a>{% endif %}
+  </p>
+</div>
+
+<h2>📅 {{ t('my_approved_events') }}</h2>
+<ul class="event-list">
+{% for e in approved_events %}
+  <li class="event-card"><div>
+    <a href="/events/{{ e.id }}"><strong>{{ e.title }}</strong></a>
+    <p>{{ e.start_at | dmy }} {{ e.start_at | hm }} · {{ e.state }}</p>
+  </div></li>
+{% else %}
+  <li>{{ t('no_approved_events') }}</li>
+{% endfor %}
+</ul>
+
+<h2>📮 {{ t('mailbox_title') }}{% if unread %} <strong class="badge">{{ unread }}</strong>{% endif %}</h2>
+<ul class="mailbox">
+{% for l in letters %}
+  <li class="letter {% if not l.read %}unread{% endif %}">
+    <strong>{{ l.title }}</strong>
+    <p>{{ l.body }}</p>
+    <small>{{ l.created_at | dmy }}</small>
+    {% if not l.read %}
+      <form method="post" action="/child/letters/{{ l.id }}/read" class="inline">
+        <button class="link">✉️ {{ t('mark_read') }}</button>
+      </form>
+    {% else %}
+      <small>{{ t('read_label') }}</small>
+    {% endif %}
+  </li>
+{% else %}
+  <li>{{ t('mailbox_empty') }}</li>
+{% endfor %}
+</ul>
+
+<h2>🏅 {{ t('passport_title') }}</h2>
+<ul>
+{% for a in awards %}
+  <li>🎖️ {{ a.title }} — {{ a.points }} {{ t('points') }} · {{ a.created_at | dmy }}</li>
+{% else %}
+  <li>{{ t('passport_empty') }}</li>
+{% endfor %}
+</ul>
+{% endblock %}

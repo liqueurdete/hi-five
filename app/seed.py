@@ -7,8 +7,8 @@ from datetime import datetime, time, timedelta, timezone
 from PIL import Image, ImageDraw
 from sqlalchemy import select
 
-from .db import (Award, Event, KeywordFilter, Letter, MYT, Photo, Request, Review,
-                 SessionLocal, User, KeywordFilter as KF, init_db)
+from .db import (Award, Event, GameQuestion, KeywordFilter, Letter, MYT, Photo, Request,
+                 Review, SessionLocal, User, KeywordFilter as KF, init_db)
 from .auth import hash_secret
 
 TOPIC_META = {
@@ -43,7 +43,7 @@ def run():
     init_db()
     db = SessionLocal()
     # wipe
-    for model in (Review, Request, Award, Letter, Photo, Event, KF, User):
+    for model in (Review, Request, Award, Letter, GameQuestion, Photo, Event, KF, User):
         for row in db.scalars(select(model)):
             db.delete(row)
         db.commit()
@@ -137,6 +137,46 @@ def run():
                        body="Play Treasure Path in the Game Room.")])
     db.add(Award(child_id=kids[0].id, event_id=events[0].id,
                  title="Robotics Starter Badge", points=10))
+    qz = [
+        ("Which animal sleeps standing up?", "Zebra", "Giraffe", "a", "b"),
+        ("What is 7 + 8?", "15", "16", "a", "b"),
+        ("Which planet is closest to the Sun?", "Mercury", "Venus", "a", "b"),
+        ("How many legs does a spider have?", "6", "8", "a", "b"),
+        ("What do caterpillars turn into?", "Butterflies", "Beetles", "a", "b"),
+        ("Which is the biggest state in Malaysia?", "Sarawak", "Pahang", "a", "b"),
+        ("Water boils faster when it is…", "Hot already", "Cold", "a", "b"),
+        ("Which of these is a fruit?", "Durian", "Rendang", "a", "b"),
+        ("What colour do you get mixing red and yellow?", "Orange", "Green", "a", "b"),
+        ("How many days in a leap year?", "365", "366", "a", "b"),
+        ("The national flower of Malaysia is…", "Hibiscus", "Orchid", "a", "b"),
+        ("Which is a mammal?", "Dolphin", "Shark", "a", "b"),
+        ("Which animal says 'moo'?", "Cow", "Duck", "a", "b"),
+        ("Rainbows appear after…", "Rain", "Snow", "a", "b"),
+        ("What do bees make?", "Honey", "Milk", "a", "b"),
+        ("Mount Kinabalu is in…", "Sabah", "Sarawak", "a", "b"),
+    ]
+    ms_texts = {
+        qz[0][0]: ("Haiwan manakah tidur sambil berdiri?", "Zebra", "Giraf"),
+        qz[1][0]: ("Berapakah 7 + 8?", "15", "16"),
+        qz[2][0]: ("Planet manakah paling hampir dengan Matahari?", "Utarid", "Zuhrah"),
+        qz[3][0]: ("Berapakah bilangan kaki labah-labah?", "6", "8"),
+        qz[4][0]: ("Ulat bertukar menjadi apa?", "Rama-rama", "Kumbang"),
+        qz[5][0]: ("Negeri manakah paling besar di Malaysia?", "Sarawak", "Pahang"),
+        qz[6][0]: ("Air mendidih lebih cepat apabila ia…", "Sudah panas", "Sejuk"),
+        qz[7][0]: ("Antara berikut, yang manakah buah?", "Durian", "Rendang"),
+        qz[8][0]: ("Merah dicampur kuning menghasilkan warna…", "Oren", "Hijau"),
+        qz[9][0]: ("Berapakah bilangan hari dalam tahun lompat?", "365", "366"),
+        qz[10][0]: ("Bunga kebangsaan Malaysia ialah…", "Bunga raya", "Orkid"),
+        qz[11][0]: ("Yang manakah mamalia?", "Lumba-lumba", "Yu"),
+        qz[12][0]: ("Haiwan manakah bersuara 'moo'?", "Lembu", "Itik"),
+        qz[13][0]: ("Pelangi muncul selepas…", "Hujan", "Salji"),
+        qz[14][0]: ("Lebah menghasilkan apa?", "Madu", "Susu"),
+        qz[15][0]: ("Gunung Kinabalu berada di…", "Sabah", "Sarawak"),
+    }
+    for (en, a_en, b_en, ans, _b2) in qz:
+        ms, a_ms, b_ms = ms_texts[en]
+        db.add(GameQuestion(text_en=en, text_ms=ms, choice_a_en=a_en, choice_a_ms=a_ms,
+                            choice_b_en=b_en, choice_b_ms=b_ms, answer=ans))
     db.add(KF(word="judi"))
     db.commit()
     db.close()

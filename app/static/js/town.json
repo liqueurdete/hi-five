@@ -1,0 +1,39 @@
+{
+  "cols": 20,
+  "rows": 14,
+  "path_color": "#f5e9c8",
+  "grass_color": "#9bd17a",
+  "water_color": "#7ec8e3",
+  "roads": [[0, 8, 20, 1], [9, 8, 1, 6], [4, 8, 1, 4]],
+  "water": [[16, 11, 4, 3]],
+  "buildings": [
+    {"id": "info", "x": 2, "y": 2, "w": 3, "h": 3, "emoji": "\ud83e\udded", "url": "/child/adventure", "name_en": "Info Point", "name_ms": "Titik Info", "color": "#ffcc00"},
+    {"id": "science", "x": 7, "y": 2, "w": 3, "h": 3, "emoji": "\ud83d\udd2c", "url": "/events?q=&topic=stem", "name_en": "Science Centre", "name_ms": "Pusat Sains", "color": "#4a82dc"},
+    {"id": "library", "x": 13, "y": 2, "w": 3, "h": 3, "emoji": "\ud83d\udcda", "url": "/events?q=&topic=reading", "name_en": "Library", "name_ms": "Perpustakaan", "color": "#7846a0"},
+    {"id": "sports", "x": 2, "y": 9, "w": 3, "h": 3, "emoji": "\u26bd", "url": "/events?q=&topic=sports", "name_en": "Sports Complex", "name_ms": "Kompleks Sukan", "color": "#cc3c3c"},
+    {"id": "plaza", "x": 7, "y": 9, "w": 3, "h": 3, "emoji": "\ud83c\udfaa", "url": "/events", "name_en": "Event Plaza", "name_ms": "Pasar Acara", "color": "#2a9d8f"},
+    {"id": "game", "x": 12, "y": 9, "w": 3, "h": 3, "emoji": "\ud83c\udfae", "url": "/child/game", "name_en": "Game Room", "name_ms": "Bilik Permainan", "color": "#e76f51"},
+    {"id": "home", "x": 12, "y": 12, "w": 2, "h": 2, "emoji": "\ud83c\udfe1", "url": "/child/home", "name_en": "My Home", "name_ms": "Rumah Saya", "color": "#f4a261"}
+  ],
+  "decor": [
+    {"emoji": "\ud83c\udf34", "x": 6, "y": 1},
+    {"emoji": "\ud83c\udf34", "x": 12, "y": 1},
+    {"emoji": "\ud83c\udf34", "x": 17, "y": 4},
+    {"emoji": "\ud83c\udfe0", "x": 0, "y": 1},
+    {"emoji": "\ud83c\udfe0", "x": 1, "y": 6},
+    {"emoji": "\ud83c\udfe0", "x": 11, "y": 6},
+    {"emoji": "\ud83c\udfe0", "x": 18, "y": 1},
+    {"emoji": "\ud83c\udf7b", "x": 5, "y": 5},
+    {"emoji": "\ud83c\udf74", "x": 15, "y": 6},
+    {"emoji": "\ud83e\udd5c", "x": 6, "y": 12},
+    {"emoji": "\ud83e\uddc1", "x": 16, "y": 9},
+    {"emoji": "\ud83d\udc85", "x": 8, "y": 13},
+    {"emoji": "\ud83d\udcee", "x": 10, "y": 12},
+    {"emoji": "\ud83e\udeb6", "x": 4, "y": 13},
+    {"emoji": "\ud83e\udeb6", "x": 9, "y": 4},
+    {"emoji": "\ud83e\udeb6", "x": 18, "y": 13},
+    {"emoji": "\ud83e\udda9", "x": 2, "y": 13},
+    {"emoji": "\ud83d\udc1d", "x": 18, "y": 8}
+  ],
+  "start": [10, 12]
+}

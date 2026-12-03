@@ -13,12 +13,14 @@ from .db import Photo, SessionLocal, User, get_db, init_db, load_states
 from .guards import require_admin, require_child, require_organiser, require_parent
 from .i18n import LANG_COOKIE, lang_for, translator
 from .routes import admin as admin_routes
+from .routes import child as child_routes
 from .routes import events as events_routes
 from .routes import organiser as organiser_routes
 from .routes import parent as parent_routes
 from .web import current_user, render
 
 app = FastAPI(title="Hi-Five Malaysia")
+app.include_router(child_routes.router)
 app.include_router(events_routes.router)
 app.include_router(organiser_routes.router)
 app.include_router(parent_routes.router)
@@ -227,12 +229,7 @@ def add_child(request: Request, user: User = Depends(require_parent),
     return RedirectResponse("/parent", status_code=303)
 
 
-# --- Child ---
-
-
-@app.get("/child")
-def child_dashboard(request: Request, user: User = Depends(require_child)):
-    return render(request, "dashboard.html", {"role": "child"})
+# --- Child: routes live in routes/child.py (/child = pixel town) ---
 
 
 # --- Organiser ---

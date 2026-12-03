@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ t('game_title') }} — {{ t('site_name') }}{% endblock %}
+{% block content %}
+<p><a href="/child">⬅ {{ t('back_to_town') }}</a></p>
+<h1>🎮 {{ t('game_title') }}</h1>
+<p>{{ t('game_intro') }}</p>
+
+{% if q %}
+  <p class="mascot">{{ t('found_question') }}</p>
+  <div class="game-card">
+    <p class="question-text">{{ q.text_en if lang == 'en' else q.text_ms }}</p>
+    <form method="post" action="/child/game/answer" class="choice-row">
+      <button name="choice" value="a" class="btn choice">{{ q.choice_a_en if lang == 'en' else q.choice_a_ms }}</button>
+      <button name="choice" value="b" class="btn choice">{{ q.choice_b_en if lang == 'en' else q.choice_b_ms }}</button>
+    </form>
+  </div>
+{% elif state.active %}
+  {% if state.last == 'gem' %}<p class="mascot">{{ t('found_gem') }}</p>
+  {% elif state.last == 'answered' %}<p class="mascot">{{ t('answered_right') }}</p>{% endif %}
+  <div class="game-card">
+    <p>💎 {{ t('your_gems') }}: <strong>{{ state.gems }}</strong> ·
+       {{ t('step') }} {{ state.step + 1 }}/{{ max_steps }}</p>
+    <p>{{ t('choose_door') }}</p>
+    <form method="post" action="/child/game/door" class="choice-row">
+      <button name="door" value="left" class="btn choice">{{ t('left_door') }}</button>
+      <button name="door" value="right" class="btn choice">{{ t('right_door') }}</button>
+    </form>
+  </div>
+{% else %}
+  {% if state.last == 'bomb' %}<p class="mascot">{{ t('found_bomb') }}</p>
+  {% elif state.last == 'wrong' %}<p class="mascot">{{ t('answered_wrong') }}</p>
+  {% elif state.step %} <p class="mascot">{{ t('run_finished') }}</p> {% endif %}
+  {% if state.step or state.gems %}
+    <p>💎 {{ t('your_gems') }}: <strong>{{ state.gems }}</strong> · {{ t('step') }} {{ state.step }}/{{ max_steps }}</p>
+  {% endif %}
+  <form method="post" action="/child/game/start">
+    <button class="btn big">🎲 {{ t('start_run') }}</button>
+  </form>
+{% endif %}
+
+<h2>🏆 {{ t('leaderboard_title') }}</h2>
+<p><small>{{ t('leaderboard_note') }}</small></p>
+<ol class="leaderboard">
+{% for c in leaderboard %}
+  <li>{{ c.nickname }} — 💎 {{ c.gems }}</li>
+{% else %}
+  <li>—</li>
+{% endfor %}
+</ol>
+{% endblock %}

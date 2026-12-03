@@ -126,6 +126,18 @@ class Review(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class GameQuestion(Base):
+    __tablename__ = "game_questions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    text_en: Mapped[str] = mapped_column(String(300))
+    text_ms: Mapped[str] = mapped_column(String(300))
+    choice_a_en: Mapped[str] = mapped_column(String(150))
+    choice_a_ms: Mapped[str] = mapped_column(String(150))
+    choice_b_en: Mapped[str] = mapped_column(String(150))
+    choice_b_ms: Mapped[str] = mapped_column(String(150))
+    answer: Mapped[str] = mapped_column(String(1))  # "a" or "b"
+
+
 class KeywordFilter(Base):
     __tablename__ = "keyword_filters"
     id: Mapped[int] = mapped_column(primary_key=True)

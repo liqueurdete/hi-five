@@ -1,0 +1,181 @@
+"""Kids' area: pixel town home, Superpower Adventure, Treasure Path game, My Home."""
+import json
+import os
+import random
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from sqlalchemy import desc, func, select
+
+from ..db import (Award, Event, GameQuestion, Letter, Request as Req, User, get_db)
+from ..guards import require_child
+from ..i18n import lang_for
+from ..web import render
+
+router = APIRouter()
+
+SUPERPOWERS = ["builder", "explorer", "creator", "helper", "leader", "organiser"]
+STEPS_PER_RUN = 8
+
+with open(os.path.join(os.path.dirname(__file__), "..", "data", "adventure.json"),
+          encoding="utf-8") as _f:
+    ADVENTURE = json.load(_f)
+
+
+def _town_json(lang: str) -> str:
+    with open(os.path.join(os.path.dirname(__file__), "..", "static", "js", "town.json"),
+              encoding="utf-8") as f:
+        town = json.load(f)
+    town["enter_hint"] = "Press Enter to enter" if lang == "en" else "Tekan Enter untuk masuk"
+    return json.dumps(town, ensure_ascii=False).replace("<", "\\u003c")
+
+
+@router.get("/child")
+def town(request: Request, user: User = Depends(require_child)):
+    lang = lang_for(request)
+    return render(request, "kid_town.html", {"town_json": _town_json(lang)})
+
+
+@router.get("/child/adventure")
+def adventure(request: Request, user: User = Depends(require_child)):
+    return render(request, "kid_adventure.html", {"adventure": ADVENTURE})
+
+
+@router.post("/child/adventure/finish")
+def adventure_finish(request: Request, superpower: str = Form(...),
+                     user: User = Depends(require_child), db=Depends(get_db)):
+    if superpower not in SUPERPOWERS:
+        raise HTTPException(status_code=403)
+    user.superpower = superpower.capitalize()
+    db.commit()
+    return RedirectResponse("/child/adventure", status_code=303)
+
+
+@router.get("/child/foryou")
+def for_you(request: Request, user: User = Depends(require_child)):
+    return RedirectResponse("/events?mine=1", status_code=303)
+
+
+# --- Treasure Path: run state lives server-side only; answers never reach the browser ---
+
+_runs: dict[int, dict] = {}
+STEPS_PER_RUN = 8
+GEM_CHANCE, QUESTION_CHANCE = 0.45, 0.80  # else bomb
+
+
+def _leaderboard(db):
+    return db.scalars(select(User).where(User.role == "child")
+                      .order_by(desc(User.gems), User.nickname).limit(10)).all()
+
+
+def _run_state(db, user) -> dict:
+    """Snapshot of the run for the template: no question ids or answers."""
+    r = _runs.get(user.id)
+    if not r:
+        return {"active": False, "step": 0, "gems": 0, "last": None, "path": [],
+                "final": False}
+    return {"active": True, "step": r["step"], "gems": r["gems"], "last": r["last"],
+            "path": r["path"], "final": r["step"] >= STEPS_PER_RUN}
+
+
+@router.get("/child/game")
+def game(request: Request, user: User = Depends(require_child), db=Depends(get_db)):
+    r = _runs.get(user.id)
+    q = db.get(GameQuestion, r["q"]) if r and r.get("q") else None
+    return render(request, "kid_game.html", {
+        "state": _run_state(db, user), "q": q, "leaderboard": _leaderboard(db),
+        "max_steps": STEPS_PER_RUN})
+
+
+@router.post("/child/game/start")
+def game_start(request: Request, user: User = Depends(require_child), db=Depends(get_db)):
+    _runs[user.id] = {"step": 0, "gems": 0, "last": None, "q": None, "path": []}
+    return RedirectResponse("/child/game", status_code=303)
+
+
+@router.post("/child/game/door")
+def game_door(request: Request, door: str = Form(...),
+              user: User = Depends(require_child), db=Depends(get_db)):
+    if door not in ("left", "right"):
+        raise HTTPException(status_code=403)
+    r = _runs.get(user.id)
+    if not r or r.get("q") or r["step"] >= STEPS_PER_RUN:
+        return RedirectResponse("/child/game", status_code=303)
+    roll = random.random()
+    if roll < GEM_CHANCE:
+        r["last"] = "gem"
+        user.gems += 1
+        db.commit()
+    elif roll < QUESTION_CHANCE:
+        q = db.scalar(select(GameQuestion).order_by(func.random()))
+        if not q:
+            r["last"] = "gem"
+            user.gems += 1
+            db.commit()
+        else:
+            r["q"] = q.id
+            r["last"] = "question"
+    else:
+        r["last"] = "bomb"
+        _runs.pop(user.id, None)
+    if r.get("q") is None:
+        r["path"].append(r["last"])
+        r["step"] += 1
+        if r["step"] >= STEPS_PER_RUN:
+            _runs.pop(user.id, None)
+    return RedirectResponse("/child/game", status_code=303)
+
+
+@router.post("/child/game/answer")
+def game_answer(request: Request, choice: str = Form(...),
+                user: User = Depends(require_child), db=Depends(get_db)):
+    r = _runs.get(user.id)
+    if not r or not r.get("q"):
+        return RedirectResponse("/child/game", status_code=303)
+    q = db.get(GameQuestion, r["q"])
+    r["q"] = None
+    if q and choice == q.answer:
+        r["last"] = "answered"
+        user.gems += 1
+        db.commit()
+    else:
+        r["last"] = "wrong"
+        _runs.pop(user.id, None)
+        return RedirectResponse("/child/game", status_code=303)
+    r["path"].append("gem")
+    r["step"] += 1
+    if r["step"] >= STEPS_PER_RUN:
+        _runs.pop(user.id, None)
+    return RedirectResponse("/child/game", status_code=303)
+
+
+# --- My Home ---
+
+@router.get("/child/home")
+def my_home(request: Request, user: User = Depends(require_child), db=Depends(get_db)):
+    approved_events = db.scalars(
+        select(Event).join(Req, Req.event_id == Event.id)
+        .where(Req.child_id == user.id, Req.status == "approved")
+        .order_by(Event.start_at)).all()
+    letters = db.scalars(select(Letter).where(Letter.to_user_id == user.id)
+                         .order_by(desc(Letter.created_at))).all()
+    awards = db.scalars(select(Award).where(Award.child_id == user.id)
+                        .order_by(desc(Award.created_at))).all()
+    return render(request, "kid_home.html", {
+        "approved_events": approved_events, "letters": letters, "awards": awards,
+        "unread": sum(1 for l in letters if not l.read)})
+
+
+@router.post("/child/letters/{letter_id}/read")
+def mark_read(letter_id: int, user: User = Depends(require_child), db=Depends(get_db)):
+    letter = db.get(Letter, letter_id)
+    if not letter or letter.to_user_id != user.id:
+        raise HTTPException(status_code=404)
+    letter.read = True
+    db.commit()
+    return RedirectResponse("/child/home", status_code=303)
+
+
+@router.get("/child/leaderboard")
+def leaderboard(request: Request, user: User = Depends(require_child), db=Depends(get_db)):
+    return render(request, "kid_leaderboard.html", {"leaders": _leaderboard(db)})

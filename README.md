@@ -12,7 +12,7 @@ everything their children sign up for.
 
 ## Live URL
 
-<LIVE_URL>
+https://hi-five-production-8f849c43.up.railway.app
 
 ## Demo logins
 

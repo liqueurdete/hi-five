@@ -1,15 +1,17 @@
 {% extends "base.html" %}
 {% block title %}{{ t('feedback_title') }}{% endblock %}
 {% block content %}
-<h1>💬 {{ t('feedback_title') }}</h1>
-<p>{{ t('feedback_intro') }}</p>
-{% if sent %}<p class="ok">{{ t('feedback_thanks') }}</p>{% endif %}
-{% if error %}<p class="error">{{ t(error) }}</p>{% endif %}
-{% if not sent %}
-<form method="post" action="/feedback">
-  <label for="text">{{ t('feedback_text') }}</label>
-  <textarea id="text" name="text" rows="6" maxlength="2000" required></textarea>
-  <button type="submit">{{ t('send') }}</button>
-</form>
-{% endif %}
+<div class="card form-card stack">
+  <h1>💬 {{ t('feedback_title') }}</h1>
+  <p>{{ t('feedback_intro') }}</p>
+  {% if sent %}<p class="ok">{{ t('feedback_thanks') }}</p>{% endif %}
+  {% if error %}<p class="error">{{ t(error) }}</p>{% endif %}
+  {% if not sent %}
+  <form method="post" action="/feedback">
+    <label for="text">{{ t('feedback_text') }}</label>
+    <textarea id="text" name="text" rows="6" maxlength="2000" required></textarea>
+    <button type="submit" class="btn full">{{ t('send') }}</button>
+  </form>
+  {% endif %}
+</div>
 {% endblock %}

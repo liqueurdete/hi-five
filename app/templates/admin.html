@@ -4,88 +4,95 @@
 <h1>{{ t('admin_dashboard_title') }}</h1>
 
 <h2>{{ t('totals') }}</h2>
-<ul class="totals">
-  <li>{{ t('role_parent') }}: <strong>{{ totals.parents }}</strong></li>
-  <li>{{ t('role_child') }}: <strong>{{ totals.children }}</strong></li>
-  <li>{{ t('role_organiser') }}: <strong>{{ totals.organisers }}</strong></li>
-  <li>{{ t('events_title') }}: <strong>{{ totals.events }}</strong></li>
-  <li>{{ t('requests_title') }}: <strong>{{ totals.requests }}</strong></li>
-  <li>{{ t('feedback_title') }}: <strong>{{ totals.feedback }}</strong></li>
-</ul>
+<div class="grid cols-3">
+  <div class="card stat-card"><span class="stat-num">{{ totals.parents }}</span><span class="stat-label">{{ t('role_parent') }}</span></div>
+  <div class="card stat-card"><span class="stat-num">{{ totals.children }}</span><span class="stat-label">{{ t('role_child') }}</span></div>
+  <div class="card stat-card"><span class="stat-num">{{ totals.organisers }}</span><span class="stat-label">{{ t('role_organiser') }}</span></div>
+  <div class="card stat-card"><span class="stat-num">{{ totals.events }}</span><span class="stat-label">{{ t('events_title') }}</span></div>
+  <div class="card stat-card"><span class="stat-num">{{ totals.requests }}</span><span class="stat-label">{{ t('requests_title') }}</span></div>
+  <div class="card stat-card"><span class="stat-num">{{ totals.feedback }}</span><span class="stat-label">{{ t('feedback_title') }}</span></div>
+</div>
 
 <h2>{{ t('approve_organisers') }}</h2>
-<ul>
+<div class="stack">
 {% for o in waiting %}
-  <li>{{ o.display_name }} ({{ o.email }})
-    <form method="post" action="/admin/organisers/{{ o.id }}/approve" class="inline">
-      <button type="submit">✅ {{ t('approve') }}</button>
-    </form>
-    <form method="post" action="/admin/organisers/{{ o.id }}/reject" class="inline">
-      <button type="submit">❌ {{ t('reject') }}</button>
-    </form>
-  </li>
+  <div class="card row" style="justify-content:space-between">
+    <strong>{{ o.display_name }}</strong> <small>({{ o.email }})</small>
+    <div class="row">
+      <form method="post" action="/admin/organisers/{{ o.id }}/approve" class="inline">
+        <button type="submit" class="btn">✅ {{ t('approve') }}</button>
+      </form>
+      <form method="post" action="/admin/organisers/{{ o.id }}/reject" class="inline">
+        <button type="submit" class="btn btn-outline">❌ {{ t('reject') }}</button>
+      </form>
+    </div>
+  </div>
 {% else %}
-  <li>{{ t('none_waiting') }}</li>
+  <div class="card">{{ t('none_waiting') }}</div>
 {% endfor %}
-</ul>
+</div>
 
 <h2>{{ t('reviews') }}</h2>
-<table>
-<tr><th>{{ t('event_title') }}</th><th>{{ t('stars') }}</th><th>{{ t('review_text') }}</th><th>{{ t('status') }}</th><th></th></tr>
+<div class="stack">
 {% for review, event, parent in reviews %}
-<tr>
-  <td>{{ event.title }}</td>
-  <td>{{ review.stars }}★</td>
-  <td>{{ review.text }}</td>
-  <td>{{ t('review_' ~ review.status) }}</td>
-  <td>
-    {% if review.status == 'visible' %}
-      <form method="post" action="/admin/reviews/{{ review.id }}/hide" class="inline">
-        <button type="submit">{{ t('hide') }}</button>
-      </form>
-    {% else %}
-      <form method="post" action="/admin/reviews/{{ review.id }}/show" class="inline">
-        <button type="submit">{{ t('show') }}</button>
-      </form>
-    {% endif %}
-  </td>
-</tr>
+  <div class="card row" style="justify-content:space-between">
+    <div>
+      <a href="/events/{{ event.id }}"><strong>{{ event.title }}</strong></a> — {{ review.stars }}★<br>
+      <small>{{ review.text }}</small>
+    </div>
+    <div class="row">
+      <span class="chip {{ 'chip-primary' if review.status == 'visible' else 'chip-accent' }}">{{ t('review_' ~ review.status) }}</span>
+      {% if review.status == 'visible' %}
+        <form method="post" action="/admin/reviews/{{ review.id }}/hide" class="inline">
+          <button type="submit" class="btn btn-outline">{{ t('hide') }}</button>
+        </form>
+      {% else %}
+        <form method="post" action="/admin/reviews/{{ review.id }}/show" class="inline">
+          <button type="submit" class="btn">{{ t('show') }}</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
 {% else %}
-<tr><td colspan="5">{{ t('no_reviews') }}</td></tr>
+  <div class="card">{{ t('no_reviews') }}</div>
 {% endfor %}
-</table>
+</div>
 
 <h2>{{ t('keyword_filters') }}</h2>
-<form method="post" action="/admin/filters/add" class="inline">
-  <label for="word">{{ t('word') }}</label>
-  <input id="word" name="word" required maxlength="100">
-  <button type="submit">{{ t('add') }}</button>
-</form>
-<ul>
-{% for f in filters %}
-  <li>{{ f.word }}
-    <form method="post" action="/admin/filters/{{ f.id }}/remove" class="inline">
-      <button type="submit">{{ t('remove') }}</button>
-    </form>
-  </li>
-{% else %}
-  <li>{{ t('no_filters') }}</li>
-{% endfor %}
-</ul>
-<p class="hint">{{ t('filter_hint') }}</p>
+<section class="card">
+  <form method="post" action="/admin/filters/add" class="row">
+    <label for="word">{{ t('word') }}</label>
+    <input id="word" name="word" required maxlength="100" style="max-width:280px">
+    <button type="submit" class="btn">{{ t('add') }}</button>
+  </form>
+  <div class="row" style="margin-top:var(--gap)">
+  {% for f in filters %}
+    <span class="chip chip-lg chip-accent">{{ f.word }}
+      <form method="post" action="/admin/filters/{{ f.id }}/remove" class="inline">
+        <button type="submit" class="link" style="min-height:0">✕</button>
+      </form>
+    </span>
+  {% else %}
+    <small>{{ t('no_filters') }}</small>
+  {% endfor %}
+  </div>
+  <p class="hint">{{ t('filter_hint') }}</p>
+</section>
 
 <h2>{{ t('feedback_title') }}</h2>
-<ul>
+<div class="stack">
 {% for fb in feedback %}
-  <li>
-    <strong>{{ t('role_' ~ fb.role) }}</strong> · {{ fb.created_at | dmy }}
-    <p>{{ fb.text }}</p>
+  <div class="card row" style="justify-content:space-between">
+    <div>
+      <strong>{{ t('role_' ~ fb.role) }}</strong> · <small>{{ fb.created_at | dmy }}</small>
+      <p>{{ fb.text }}</p>
+    </div>
     <form method="post" action="/admin/feedback/{{ fb.id }}/delete" class="inline">
-      <button type="submit">{{ t('delete') }}</button>
+      <button type="submit" class="btn btn-outline">🗑 {{ t('delete') }}</button>
     </form>
-  </li>
+  </div>
 {% else %}
-  <li>{{ t('no_feedback') }}</li>
+  <div class="card">{{ t('no_feedback') }}</div>
 {% endfor %}
-</ul>
+</div>
 {% endblock %}

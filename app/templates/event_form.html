@@ -1,61 +1,65 @@
 {% extends "base.html" %}
 {% block title %}{{ t('edit_event') if event else t('new_event') }} — {{ t('site_name') }}{% endblock %}
 {% block content %}
-<h1>{{ t('edit_event') if event else t('new_event') }}</h1>
-{% if error %}<p class="error">{{ t(error) }}</p>{% endif %}
-<form method="post" enctype="multipart/form-data"
-      action="{{ '/organiser/events/' ~ event.id if event else '/organiser/events/new' }}">
-  <label for="title">{{ t('event_title') }}</label>
-  <input id="title" name="title" required maxlength="200" value="{{ event.title if event }}">
-  <label for="description">{{ t('description') }}</label>
-  <textarea id="description" name="description" rows="5">{{ event.description if event }}</textarea>
-  <label for="topic">{{ t('topic') }}</label>
-  <select id="topic" name="topic" required>
-    {% for tp in topics %}<option value="{{ tp }}" {% if event and event.topic == tp %}selected{% endif %}>{{ t('topic_' ~ tp) }}</option>{% endfor %}
-  </select>
-  <label for="age_band">{{ t('age_band') }}</label>
-  <select id="age_band" name="age_band" required>
-    {% for ab in age_bands %}<option value="{{ ab }}" {% if event and event.age_band == ab %}selected{% endif %}>{{ t('age_' ~ ab | replace('-', '_')) }}</option>{% endfor %}
-  </select>
-  <label for="price_rm">{{ t('price_rm') }}</label>
-  <input id="price_rm" name="price_rm" type="number" min="0" value="{{ event.price_rm if event else 0 }}">
-  <label for="start_at">{{ t('start_at') }} (DD/MM/YYYY HH:MM, MYT)</label>
-  <input id="start_at" name="start_at" type="datetime-local" required value="{{ event.start_at.strftime('%Y-%m-%dT%H:%M') if event }}">
-  <label for="end_at">{{ t('end_at') }}</label>
-  <input id="end_at" name="end_at" type="datetime-local" required value="{{ event.end_at.strftime('%Y-%m-%dT%H:%M') if event }}">
-  <label for="venue_name">{{ t('venue_name') }}</label>
-  <input id="venue_name" name="venue_name" value="{{ event.venue_name if event }}">
-  <label for="state">{{ t('state') }}</label>
-  <select id="state" name="state" required>
-    {% for s in states %}<option value="{{ s }}" {% if event and event.state == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
-  </select>
-  <label for="district">{{ t('district') }}</label>
-  <input id="district" name="district" value="{{ event.district if event }}">
-  <label for="lat">Latitude</label>
-  <input id="lat" name="lat" inputmode="decimal" value="{{ event.lat if event and event.lat is not none }}">
-  <label for="lng">Longitude</label>
-  <input id="lng" name="lng" inputmode="decimal" value="{{ event.lng if event and event.lng is not none }}">
-  <label for="mode">{{ t('mode') }}</label>
-  <select id="mode" name="mode">
-    {% for m in modes %}<option value="{{ m }}" {% if event and event.mode == m %}selected{% endif %}>{{ t('mode_' ~ m) }}</option>{% endfor %}
-  </select>
-  <label for="photos">{{ t('photos_upload') }}</label>
-  <input id="photos" name="photos" type="file" accept="image/*" multiple>
-  <p class="hint">{{ t('photo_needed_hint') }}</p>
-  <button type="submit" name="action" value="draft">{{ t('save_draft') }}</button>
-  <button type="submit" name="action" value="publish">{{ t('publish') }}</button>
-</form>
+<div class="card form-card stack" style="max-width:560px">
+  <h1>{{ t('edit_event') if event else t('new_event') }}</h1>
+  {% if error %}<p class="error">{{ t(error) }}</p>{% endif %}
+  <form method="post" enctype="multipart/form-data"
+        action="{{ '/organiser/events/' ~ event.id if event else '/organiser/events/new' }}">
+    <label for="title">{{ t('event_title') }}</label>
+    <input id="title" name="title" required maxlength="200" value="{{ event.title if event }}">
+    <label for="description">{{ t('description') }}</label>
+    <textarea id="description" name="description" rows="5">{{ event.description if event }}</textarea>
+    <label for="topic">{{ t('topic') }}</label>
+    <select id="topic" name="topic" required>
+      {% for tp in topics %}<option value="{{ tp }}" {% if event and event.topic == tp %}selected{% endif %}>{{ t('topic_' ~ tp) }}</option>{% endfor %}
+    </select>
+    <label for="age_band">{{ t('age_band') }}</label>
+    <select id="age_band" name="age_band" required>
+      {% for ab in age_bands %}<option value="{{ ab }}" {% if event and event.age_band == ab %}selected{% endif %}>{{ t('age_' ~ ab | replace('-', '_')) }}</option>{% endfor %}
+    </select>
+    <label for="price_rm">{{ t('price_rm') }}</label>
+    <input id="price_rm" name="price_rm" type="number" min="0" value="{{ event.price_rm if event else 0 }}">
+    <label for="start_at">{{ t('start_at') }} (DD/MM/YYYY HH:MM, MYT)</label>
+    <input id="start_at" name="start_at" type="datetime-local" required value="{{ event.start_at.strftime('%Y-%m-%dT%H:%M') if event }}">
+    <label for="end_at">{{ t('end_at') }}</label>
+    <input id="end_at" name="end_at" type="datetime-local" required value="{{ event.end_at.strftime('%Y-%m-%dT%H:%M') if event }}">
+    <label for="venue_name">{{ t('venue_name') }}</label>
+    <input id="venue_name" name="venue_name" value="{{ event.venue_name if event }}">
+    <label for="state">{{ t('state') }}</label>
+    <select id="state" name="state" required>
+      {% for s in states %}<option value="{{ s }}" {% if event and event.state == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+    <label for="district">{{ t('district') }}</label>
+    <input id="district" name="district" value="{{ event.district if event }}">
+    <label for="lat">Latitude</label>
+    <input id="lat" name="lat" inputmode="decimal" value="{{ event.lat if event and event.lat is not none }}">
+    <label for="lng">Longitude</label>
+    <input id="lng" name="lng" inputmode="decimal" value="{{ event.lng if event and event.lng is not none }}">
+    <label for="mode">{{ t('mode') }}</label>
+    <select id="mode" name="mode">
+      {% for m in modes %}<option value="{{ m }}" {% if event and event.mode == m %}selected{% endif %}>{{ t('mode_' ~ m) }}</option>{% endfor %}
+    </select>
+    <label for="photos">{{ t('photos_upload') }}</label>
+    <input id="photos" name="photos" type="file" accept="image/*" multiple>
+    <p class="hint">{{ t('photo_needed_hint') }}</p>
+    <div class="row">
+      <button type="submit" name="action" value="draft" class="btn btn-outline">{{ t('save_draft') }}</button>
+      <button type="submit" name="action" value="publish" class="btn">{{ t('publish') }}</button>
+    </div>
+  </form>
 
-{% if event and photos %}
-<h2>{{ t('photos') }}</h2>
-<ul class="photo-admin">
-  {% for p in photos %}
-  <li><img src="/photo/{{ p.id }}" alt="photo {{ loop.index }}" width="160">
-    <form method="post" action="/organiser/photos/{{ p.id }}/delete">
-      <button type="submit">{{ t('delete') }}</button>
-    </form>
-  </li>
-  {% endfor %}
-</ul>
-{% endif %}
+  {% if event and photos %}
+  <h2>{{ t('photos') }}</h2>
+  <ul class="photo-admin">
+    {% for p in photos %}
+    <li><img src="/photo/{{ p.id }}" alt="photo {{ loop.index }}" width="160">
+      <form method="post" action="/organiser/photos/{{ p.id }}/delete">
+        <button type="submit" class="btn btn-outline">🗑 {{ t('delete') }}</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
 {% endblock %}

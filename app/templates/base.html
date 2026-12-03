@@ -6,29 +6,33 @@
 <title>{% block title %}{{ t('site_name') }}{% endblock %}</title>
 <link rel="stylesheet" href="/static/css/style.css">
 </head>
-<body>
+<body class="{% block bodyclass %}{% endblock %}">
 <header class="site-header">
-  <a href="/" class="brand">🐯 {{ t('site_name') }}</a>
-  <nav>
-    {% if user %}
-      <a href="/{{ user.role }}">{{ t('dashboard') }}</a>
-      {% if user.role == 'parent' %}
-        <a href="/parent/requests">🔔{% if pending_requests %}<strong class="badge">{{ pending_requests }}</strong>{% endif %}</a>
+  <div class="container">
+    <a href="/" class="brand">🐯 {{ t('site_name') }}</a>
+    <nav>
+      {% if user %}
+        <a href="/{{ user.role }}">{{ t('dashboard') }}</a>
+        {% if user.role == 'parent' %}
+          <a href="/parent/requests">🔔{% if pending_requests %}<strong class="badge">{{ pending_requests }}</strong>{% endif %}</a>
+        {% endif %}
+        <form method="post" action="/logout" class="inline"><button class="link">{{ t('log_out') }}</button></form>
+      {% else %}
+        <a href="/login" class="btn">{{ t('log_in') }}</a>
+        <a href="/signup/parent">{{ t('sign_up') }}</a>
       {% endif %}
-      <form method="post" action="/logout" class="inline"><button class="link">{{ t('log_out') }}</button></form>
-    {% else %}
-      <a href="/login">{{ t('log_in') }}</a>
-      <a href="/signup/parent">{{ t('sign_up') }}</a>
-    {% endif %}
-    <a class="lang" href="/lang/{{ 'ms' if lang == 'en' else 'en' }}">{{ t('lang_toggle') }}</a>
-  </nav>
+      <a class="lang" href="/lang/{{ 'ms' if lang == 'en' else 'en' }}">{{ t('lang_toggle') }}</a>
+    </nav>
+  </div>
 </header>
-<main>
+<main class="container">
 {% block content %}{% endblock %}
 </main>
 <footer class="site-footer">
-  <p><a href="/privacy">{{ t('privacy') }}</a> · <a href="/terms">{{ t('terms') }}</a> · <a href="/feedback">{{ t('feedback_link') }}</a></p>
-  <p class="credits">{{ t('footer_credits') }}</p>
+  <div class="container">
+    <p><a href="/privacy">{{ t('privacy') }}</a> · <a href="/terms">{{ t('terms') }}</a> · <a href="/feedback">{{ t('feedback_link') }}</a></p>
+    <p class="credits">{{ t('footer_credits') }}</p>
+  </div>
 </footer>
 </body>
 </html>

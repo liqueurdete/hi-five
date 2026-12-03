@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% block bodyclass %}kid{% endblock %}
 {% block title %}{{ t('leaderboard_title') }} — {{ t('site_name') }}{% endblock %}
 {% block content %}
-<p><a href="/child">⬅ {{ t('back_to_town') }}</a></p>
+<p><a class="chip" href="/child">⬅ {{ t('back_to_town') }}</a></p>
 <h1>🏆 {{ t('leaderboard_title') }}</h1>
 <p><small>{{ t('leaderboard_note') }}</small></p>
-<ol class="leaderboard">
+<ol class="leaderboard card" style="max-width:480px;margin-inline:auto">
 {% for c in leaders %}
   <li>{{ c.nickname }} — 💎 {{ c.gems }}</li>
 {% else %}

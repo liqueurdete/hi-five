@@ -4,36 +4,49 @@
 <p>👋 {{ t('welcome_back') }}</p>
 {% if role == 'parent' %}
   {% if error %}<p class="error">{{ t(error) }}</p>{% endif %}
-  <h2>{{ t('add_child') }}</h2>
-  <form method="post" action="/parent/children">
-    <label for="nickname">{{ t('nickname') }}</label>
-    <input id="nickname" name="nickname" required maxlength="50" autocomplete="off">
-    <label for="pin">{{ t('pin') }}</label>
-    <input id="pin" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">
-    <label for="age_band">{{ t('age_band') }}</label>
-    <select id="age_band" name="age_band" required>
-      <option value="6-9">{{ t('age_6_9') }}</option>
-      <option value="10-12">{{ t('age_10_12') }}</option>
-      <option value="13-17">{{ t('age_13_17') }}</option>
-    </select>
-    <button type="submit">{{ t('add_child') }}</button>
-  </form>
-  <h2>Children</h2>
-  <ul>{% for c in children %}<li>{{ c.nickname }} ({{ c.age_band }}) · <a href="/parent/children/{{ c.id }}/passport">🛂 {{ t('passport_page_title') }}</a></li>{% endfor %}</ul>
-  <p><a href="/parent/requests">🔔 {{ t('requests_title') }}{% if pending_requests %} ({{ pending_requests }}){% endif %}</a></p>
+  <div class="grid cols-2">
+    <section class="card">
+      <h2>{{ t('add_child') }}</h2>
+      <form method="post" action="/parent/children">
+        <label for="nickname">{{ t('nickname') }}</label>
+        <input id="nickname" name="nickname" required maxlength="50" autocomplete="off">
+        <label for="pin">{{ t('pin') }}</label>
+        <input id="pin" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">
+        <label for="age_band">{{ t('age_band') }}</label>
+        <select id="age_band" name="age_band" required>
+          <option value="6-9">{{ t('age_6_9') }}</option>
+          <option value="10-12">{{ t('age_10_12') }}</option>
+          <option value="13-17">{{ t('age_13_17') }}</option>
+        </select>
+        <button type="submit" class="btn">{{ t('add_child') }}</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2>Children</h2>
+      <ul class="stack" style="list-style:none;padding:0">
+        {% for c in children %}
+        <li><span class="chip chip-lg chip-accent">{{ c.nickname }} ({{ c.age_band }})</span>
+          <a class="chip chip-lg" href="/parent/children/{{ c.id }}/passport">🛂 {{ t('passport_page_title') }}</a></li>
+        {% endfor %}
+      </ul>
+      <p><a class="chip chip-lg" href="/parent/requests">🔔 {{ t('requests_title') }}{% if pending_requests %} ({{ pending_requests }}){% endif %}</a></p>
+    </section>
+  </div>
 {% elif role == 'organiser' %}
   {% if not user.approved %}<p class="error">{{ t('organiser_note') }}</p>{% endif %}
   <p><a href="/organiser/events/new" class="btn">➕ {{ t('new_event') }}</a></p>
-  <ul class="event-list">
+  <div class="grid cols-3">
   {% for e in events %}
-    <li>
-      <a href="/organiser/events/{{ e.id }}"><strong>{{ e.title }}</strong></a> —
-      {{ t('event_status_' ~ e.status) }}{% if not e.status == 'published' and not photos_count[e.id] %} · ⚠️ {{ t('error_photo_needed') }}{% endif %}
-      <br><small>{{ e.start_at | dmy }} · {{ t('topic_' ~ e.topic) }} · <a href="/organiser/events/{{ e.id }}/participants">👥 {{ t('participants_title') }}</a></small>
-    </li>
+    <article class="card">
+      <h3><a href="/organiser/events/{{ e.id }}">{{ e.title }}</a></h3>
+      <p><span class="chip {{ 'chip-primary' if e.status == 'published' else 'chip-accent' }}">{{ t('event_status_' ~ e.status) }}</span>
+        {% if not e.status == 'published' and not photos_count[e.id] %} <span class="chip chip-danger">⚠️ {{ t('error_photo_needed') }}</span>{% endif %}
+      </p>
+      <p class="hint">{{ e.start_at | dmy }} · {{ t('topic_' ~ e.topic) }} · <a href="/organiser/events/{{ e.id }}/participants">👥 {{ t('participants_title') }}</a></p>
+    </article>
   {% else %}
-    <li>{{ t('no_events_yet') }}</li>
+    <p>{{ t('no_events_yet') }}</p>
   {% endfor %}
-  </ul>
+  </div>
 {% endif %}
 {% endblock %}

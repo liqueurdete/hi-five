@@ -2,30 +2,27 @@
 {% block title %}{{ t('participants_title') }} — {{ event.title }}{% endblock %}
 {% block content %}
 <h1>{{ t('participants_title') }}</h1>
-<p><a href="/organiser">← {{ t('dashboard') }}</a> · <strong>{{ event.title }}</strong></p>
+<p><a class="chip" href="/organiser">← {{ t('dashboard') }}</a> <span class="chip chip-primary">{{ event.title }}</span></p>
 {% if error %}<p class="error">{{ t(error) }}</p>{% endif %}
-<table>
-<tr><th>{{ t('child_nickname') }}</th><th>{{ t('give_award') }}</th></tr>
+<div class="stack">
 {% for c in kids %}
-<tr>
-  <td>{{ c.nickname }}</td>
-  <td>
+  <div class="card row" style="justify-content:space-between">
+    <strong>{{ c.nickname }}</strong>
     {% if c.id in awarded %}
-      ✅ {{ t('awarded_already') }}
+      <span class="chip chip-accent">✅ {{ t('awarded_already') }}</span>
     {% else %}
-      <form method="post" action="/organiser/events/{{ event.id }}/participants/{{ c.id }}/award" class="stack">
-        <label for="award_title_{{ c.id }}" class="visually-hidden">{{ t('award_title') }}</label>
-        <input id="award_title_{{ c.id }}" name="award_title" required maxlength="200"
+      <form method="post" action="/organiser/events/{{ event.id }}/participants/{{ c.id }}/award" class="row">
+        <label class="visually-hidden" for="award_title_{{ c.id }}">{{ t('award_title') }}</label>
+        <input id="award_title_{{ c.id }}" name="award_title" required maxlength="200" style="max-width:220px"
                placeholder="{{ t('award_title') }}">
-        <label for="points_{{ c.id }}" class="visually-hidden">{{ t('points') }}</label>
-        <input id="points_{{ c.id }}" name="points" value="10" inputmode="numeric" maxlength="4">
-        <button type="submit">🏅 {{ t('give_award') }}</button>
+        <label class="visually-hidden" for="points_{{ c.id }}">{{ t('points') }}</label>
+        <input id="points_{{ c.id }}" name="points" value="10" inputmode="numeric" maxlength="4" style="max-width:90px">
+        <button type="submit" class="btn">🏅 {{ t('give_award') }}</button>
       </form>
     {% endif %}
-  </td>
-</tr>
+  </div>
 {% else %}
-<tr><td colspan="2">{{ t('no_participants') }}</td></tr>
+  <div class="card">{{ t('no_participants') }}</div>
 {% endfor %}
-</table>
+</div>
 {% endblock %}

@@ -1,34 +1,35 @@
 {% extends "base.html" %}
+{% block bodyclass %}kid{% endblock %}
 {% block title %}{{ t('my_home_title') }} — {{ t('site_name') }}{% endblock %}
 {% block content %}
-<p><a href="/child">⬅ {{ t('back_to_town') }}</a></p>
+<p><a class="chip" href="/child">⬅ {{ t('back_to_town') }}</a></p>
 <h1>🏡 {{ t('my_home_title') }}</h1>
 
-<div class="home-stats">
-  <p>💎 {{ t('gem_count') }}: <strong>{{ user.gems }}</strong></p>
-  <p>🏅 {{ t('points') }}: <strong>{{ user.points }}</strong></p>
-  <p>⭐ {{ t('my_superpower') }}:
-    {% if user.superpower %}<strong>{{ t('superpower_' ~ user.superpower | lower) }}</strong>
+<div class="home-stats row">
+  <span class="chip chip-lg chip-primary">💎 {{ t('gem_count') }}: {{ user.gems }}</span>
+  <span class="chip chip-lg chip-accent">🏅 {{ t('points') }}: {{ user.points }}</span>
+  <span class="chip chip-lg">⭐ {{ t('my_superpower') }}:
+    {% if user.superpower %}{{ t('superpower_' ~ user.superpower | lower) }}
     {% else %}{{ t('no_superpower') }} <a href="/child/adventure">{{ t('adventure_title') }} ➡</a>{% endif %}
-  </p>
+  </span>
 </div>
 
 <h2>📅 {{ t('my_approved_events') }}</h2>
-<ul class="event-list">
+<div class="grid cols-2">
 {% for e in approved_events %}
-  <li class="event-card"><div>
+  <article class="card">
     <a href="/events/{{ e.id }}"><strong>{{ e.title }}</strong></a>
-    <p>{{ e.start_at | dmy }} {{ e.start_at | hm }} · {{ e.state }}</p>
-  </div></li>
+    <p class="hint">{{ e.start_at | dmy }} {{ e.start_at | hm }} · {{ e.state }}</p>
+  </article>
 {% else %}
-  <li>{{ t('no_approved_events') }}</li>
+  <p>{{ t('no_approved_events') }}</p>
 {% endfor %}
-</ul>
+</div>
 
 <h2>📮 {{ t('mailbox_title') }}{% if unread %} <strong class="badge">{{ unread }}</strong>{% endif %}</h2>
-<ul class="mailbox">
+<div class="stack">
 {% for l in letters %}
-  <li class="letter {% if not l.read %}unread{% endif %}">
+  <div class="letter {% if not l.read %}unread{% endif %}">
     <strong>{{ l.title }}</strong>
     <p>{{ l.body }}</p>
     <small>{{ l.created_at | dmy }}</small>
@@ -39,16 +40,16 @@
     {% else %}
       <small>{{ t('read_label') }}</small>
     {% endif %}
-  </li>
+  </div>
 {% else %}
-  <li>{{ t('mailbox_empty') }}</li>
+  <div class="letter">{{ t('mailbox_empty') }}</div>
 {% endfor %}
-</ul>
+</div>
 
 <h2>🏅 {{ t('passport_title') }}</h2>
-<ul>
+<ul class="stack" style="list-style:none;padding:0">
 {% for a in awards %}
-  <li>🎖️ {{ a.title }} — {{ a.points }} {{ t('points') }} · {{ a.created_at | dmy }}</li>
+  <li class="chip chip-lg chip-primary" style="justify-content:flex-start">🎖️ {{ a.title }} — {{ a.points }} {{ t('points') }} · {{ a.created_at | dmy }}</li>
 {% else %}
   <li>{{ t('passport_empty') }}</li>
 {% endfor %}

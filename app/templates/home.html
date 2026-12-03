@@ -1,14 +1,28 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="hero">
+<section class="hero card">
   <h1>🐯 {{ t('site_name') }}</h1>
   <p class="tagline">{{ t('tagline') }}</p>
   <p>{{ t('home_intro') }}</p>
-  <p><a class="btn big" href="/login">{{ t('log_in') }}</a></p>
+  <form class="search-bar" method="get" action="/events" role="search">
+    <label class="visually-hidden" for="home-q">{{ t('search') }}</label>
+    <input id="home-q" type="search" name="q" placeholder="{{ t('search') }}">
+    <button type="submit" class="btn">🔍 {{ t('search') }}</button>
+  </form>
+  <div class="row">
+    <a class="chip chip-lg chip-accent" href="/events?free=1">{{ t('free') }}</a>
+    <a class="chip chip-lg" href="/events">{{ t('events_title') }}</a>
+    <a class="chip chip-lg" href="/events?state=Selangor">Selangor</a>
+    <a class="btn" href="/login">{{ t('log_in') }}</a>
+  </div>
 </section>
-<section class="town-teaser">
+<svg class="wave" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+  <path d="M0,32 C240,64 480,0 720,16 C960,32 1200,64 1440,32 L1440,60 L0,60 Z" fill="var(--surface)"></path>
+</svg>
+<section class="town-teaser card stack align-center">
   <h2>{{ t('kids_town') }}</h2>
   <p class="decor">🧭 🔬 📚 ⚽ 🎪 🎮 🏡 📮</p>
   <p class="mascot">{{ t('home_mascot') }}</p>
+  <p><a class="btn-outline btn" href="/login/child">{{ t('child_login') }}</a></p>
 </section>
 {% endblock %}

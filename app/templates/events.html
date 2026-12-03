@@ -2,53 +2,78 @@
 {% block title %}{{ t('events_title') }} — {{ t('site_name') }}{% endblock %}
 {% block content %}
 <h1>{{ t('events_title') }}</h1>
-<form method="get" action="/events" class="search-form">
-  <label for="q">{{ t('search') }}</label>
-  <input id="q" name="q" value="{{ f.q }}">
-  <label for="topic">{{ t('topic') }}</label>
-  <select id="topic" name="topic">
-    <option value="">{{ t('any') }}</option>
-    {% for tp in topics %}<option value="{{ tp }}" {% if f.topic == tp %}selected{% endif %}>{{ t('topic_' ~ tp) }}</option>{% endfor %}
-  </select>
-  <label for="state">{{ t('state') }}</label>
-  <select id="state" name="state">
-    <option value="">{{ t('any') }}</option>
-    {% for s in states %}<option value="{{ s }}" {% if f.state == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
-  </select>
-  <label for="free">{{ t('free_only') }}</label>
-  <input type="checkbox" id="free" name="free" value="1" {% if f.free %}checked{% endif %}>
-  <label for="date_from">{{ t('date_from') }}</label>
-  <input type="date" id="date_from" name="date_from" value="{{ f.date_from }}">
-  <label for="date_to">{{ t('date_to') }}</label>
-  <input type="date" id="date_to" name="date_to" value="{{ f.date_to }}">
-  <label for="age_band">{{ t('age_band') }}</label>
-  <select id="age_band" name="age_band">
-    <option value="">{{ t('any') }}</option>
-    {% for ab in age_bands %}<option value="{{ ab }}" {% if f.age_band == ab %}selected{% endif %}>{{ t('age_' ~ ab | replace('-', '_')) }}</option>{% endfor %}
-  </select>
-  {% if user and user.role == 'child' and user.superpower %}
-  <label for="mine">{{ t('match_superpower') }} ({{ user.superpower }})</label>
-  <input type="checkbox" id="mine" name="mine" value="1" {% if f.mine %}checked{% endif %}>
-  {% endif %}
-  <button type="submit">{{ t('search') }}</button>
-</form>
 
-<p><a href="/events/map">{{ t('show_map') }}</a></p>
-
-<ul class="event-list">
-{% for e in events %}
-  <li class="event-card">
-    {% if first_photo[e.id] %}<img src="/photo/{{ first_photo[e.id] }}" alt="{{ e.title }}" loading="lazy" width="320" height="213">{% endif %}
+<details class="filters" {% if f.q or f.topic or f.state or f.free or f.date_from or f.date_to or f.age_band or f.mine %}open{% endif %}>
+  <summary>{{ t('search') }} 🔎</summary>
+  <form method="get" action="/events">
     <div>
-      <a href="/events/{{ e.id }}"><strong>{{ e.title }}</strong></a>
-      <p>{{ t('topic_' ~ e.topic) }} · {{ t('age_' ~ e.age_band | replace('-', '_')) }} ·
-        {% if e.price_rm == 0 %}{{ t('free') }}{% else %}RM{{ e.price_rm }}{% endif %} ·
-        {{ e.start_at | dmy }} {{ e.start_at | hm }} · {{ e.state }}
-        {% if e.mode == 'online' %}· {{ t('online') }}{% endif %}</p>
+      <label for="q">{{ t('search') }}</label>
+      <input id="q" name="q" value="{{ f.q }}">
     </div>
-  </li>
+    <div>
+      <label for="topic">{{ t('topic') }}</label>
+      <select id="topic" name="topic">
+        <option value="">{{ t('any') }}</option>
+        {% for tp in topics %}<option value="{{ tp }}" {% if f.topic == tp %}selected{% endif %}>{{ t('topic_' ~ tp) }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="state">{{ t('state') }}</label>
+      <select id="state" name="state">
+        <option value="">{{ t('any') }}</option>
+        {% for s in states %}<option value="{{ s }}" {% if f.state == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="row">
+      <input type="checkbox" id="free" name="free" value="1" {% if f.free %}checked{% endif %}>
+      <label for="free" style="margin-top:0">{{ t('free_only') }}</label>
+    </div>
+    <div>
+      <label for="date_from">{{ t('date_from') }}</label>
+      <input type="date" id="date_from" name="date_from" value="{{ f.date_from }}">
+    </div>
+    <div>
+      <label for="date_to">{{ t('date_to') }}</label>
+      <input type="date" id="date_to" name="date_to" value="{{ f.date_to }}">
+    </div>
+    <div>
+      <label for="age_band">{{ t('age_band') }}</label>
+      <select id="age_band" name="age_band">
+        <option value="">{{ t('any') }}</option>
+        {% for ab in age_bands %}<option value="{{ ab }}" {% if f.age_band == ab %}selected{% endif %}>{{ t('age_' ~ ab | replace('-', '_')) }}</option>{% endfor %}
+      </select>
+    </div>
+    {% if user and user.role == 'child' and user.superpower %}
+    <div class="row">
+      <input type="checkbox" id="mine" name="mine" value="1" {% if f.mine %}checked{% endif %}>
+      <label for="mine" style="margin-top:0">{{ t('match_superpower') }} ({{ user.superpower }})</label>
+    </div>
+    {% endif %}
+    <div class="filter-actions">
+      <button type="submit" class="btn">🔍 {{ t('search') }}</button>
+      <a href="/events/map" class="chip chip-lg">🗺️ {{ t('show_map') }}</a>
+    </div>
+  </form>
+</details>
+
+<div class="grid cols-3" style="margin-top:var(--gap)">
+{% for e in events %}
+  <article class="event-card card">
+    {% if first_photo[e.id] %}<img class="event-photo" src="/photo/{{ first_photo[e.id] }}" alt="{{ e.title }}" loading="lazy" width="320" height="213">{% endif %}
+    <div class="event-body">
+      <a href="/events/{{ e.id }}"><strong>{{ e.title }}</strong></a>
+      <p class="meta">{{ e.start_at | dmy }} {{ e.start_at | hm }} · {{ e.state }}</p>
+      <div class="row">
+        <span class="chip chip-primary">{{ t('topic_' ~ e.topic) }}</span>
+        <span class="chip">{{ t('age_' ~ e.age_band | replace('-', '_')) }}</span>
+        {% if e.price_rm == 0 %}<span class="chip chip-accent">{{ t('free') }}</span>
+        {% else %}<span class="chip chip-primary">RM{{ e.price_rm }}</span>{% endif %}
+        {% if e.mode == 'online' %}<span class="chip chip-accent">💻 {{ t('online') }}</span>{% endif %}
+      </div>
+    </div>
+  </article>
 {% else %}
-  <li>{{ t('no_results') }}</li>
+  <p>{{ t('no_results') }}</p>
 {% endfor %}
-</ul>
+</div>
 {% endblock %}

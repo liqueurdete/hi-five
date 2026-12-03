@@ -52,4 +52,6 @@ scheme for SQLAlchemy and listens on `$PORT`.
 ## Credits
 
 Demo data is fictional. Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright)
-contributors. Fonts: system fonts. Built with ILMUcode for ILMUcode: Jom Bina.
+contributors. Fonts: system fonts; kids' pages prefer Nunito if installed locally
+(SIL Open Font License — not bundled; if you self-host it in `app/static/fonts/`,
+credit Vernon Adams and add its OFL copy there). Built with ILMUcode for ILMUcode: Jom Bina.

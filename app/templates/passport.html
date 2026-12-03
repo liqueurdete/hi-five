@@ -2,24 +2,25 @@
 {% block title %}{{ t('passport_page_title') }} — {{ child.nickname }}{% endblock %}
 {% block content %}
 <h1>🛂 {{ t('passport_page_title') }}</h1>
-<p><a href="/parent">← {{ t('dashboard') }}</a></p>
-<div class="passport">
-  <h2>{{ child.nickname }}</h2>
-  <ul>
-    <li>⭐ {{ t('points') }}: <strong>{{ child.points }}</strong></li>
-    <li>💎 {{ t('gem_count') }}: <strong>{{ child.gems }}</strong></li>
-    <li>🦸 {{ t('my_superpower') }}:
-      {% if child.superpower %}<strong>{{ t('superpower_' ~ child.superpower | lower) }}</strong>
-      {% else %}{{ t('no_superpower') }}{% endif %}
-    </li>
-  </ul>
-  <h3>🏅 {{ t('passport_title') }}</h3>
-  <ul>
-  {% for a in awards %}
-    <li>🎖️ {{ a.title }} — {{ a.points }} {{ t('points') }} · {{ a.created_at | dmy }}</li>
-  {% else %}
-    <li>{{ t('passport_empty') }}</li>
-  {% endfor %}
-  </ul>
+<p><a class="chip" href="/parent">← {{ t('dashboard') }}</a></p>
+<div class="grid cols-2">
+  <section class="card">
+    <h2>{{ child.nickname }}</h2>
+    <div class="row">
+      <span class="chip chip-lg chip-primary">⭐ {{ child.points }} {{ t('points') }}</span>
+      <span class="chip chip-lg chip-accent">💎 {{ child.gems }}</span>
+      <span class="chip chip-lg">🦸 {% if child.superpower %}{{ t('superpower_' ~ child.superpower | lower) }}{% else %}{{ t('no_superpower') }}{% endif %}</span>
+    </div>
+  </section>
+  <section class="card">
+    <h3>🏅 {{ t('passport_title') }}</h3>
+    <ul class="stack" style="list-style:none;padding:0">
+    {% for a in awards %}
+      <li class="chip chip-lg chip-primary" style="justify-content:flex-start">🎖️ {{ a.title }} — {{ a.points }} {{ t('points') }} · {{ a.created_at | dmy }}</li>
+    {% else %}
+      <li>{{ t('passport_empty') }}</li>
+    {% endfor %}
+    </ul>
+  </section>
 </div>
 {% endblock %}

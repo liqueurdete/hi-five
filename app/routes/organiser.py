@@ -6,7 +6,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..db import MYT, Event, Photo, get_db, load_states
+from ..db import MYT, Award, Event, Letter, Photo, Request as Req, User, get_db, load_states
 from ..guards import require_organiser
 from ..photos import process_photo
 from ..web import render
@@ -150,6 +150,55 @@ def update_event(event_id: int, request: Request, user=Depends(require_organiser
         e.status = "draft"
     db.commit()
     return RedirectResponse("/organiser", status_code=303)
+
+
+@router.get("/organiser/events/{event_id}/participants")
+def participants(event_id: int, request: Request, user=Depends(require_organiser),
+                 db: Session = Depends(get_db)):
+    e = own_event_or_404(db, user, event_id)
+    kids = db.scalars(select(User).join(Req, Req.child_id == User.id)
+                      .where(Req.event_id == e.id, Req.status == "approved")
+                      .order_by(User.nickname)).all()
+    awards = {a.child_id for a in db.scalars(select(Award).where(Award.event_id == e.id)).all()}
+    return render(request, "participants.html", {"event": e, "kids": kids, "awarded": awards,
+                                                 "error": None})
+
+
+@router.post("/organiser/events/{event_id}/participants/{child_id}/award")
+def give_award(event_id: int, child_id: int, request: Request, user=Depends(require_organiser),
+               db: Session = Depends(get_db), award_title: str = Form(...),
+               points: str = Form("10")):
+    e = own_event_or_404(db, user, event_id)
+    child = db.get(User, child_id)
+    approved = child and db.scalar(select(Req).where(
+        Req.event_id == e.id, Req.child_id == child_id, Req.status == "approved"))
+    error = None
+    if not approved:
+        error = "error_not_found"
+    elif db.scalar(select(Award).where(Award.child_id == child_id, Award.event_id == e.id)):
+        error = "error_already_awarded"
+    elif len(award_title.strip()) > 200:
+        error = "error_generic"
+    if error:
+        kids = db.scalars(select(User).join(Req, Req.child_id == User.id)
+                          .where(Req.event_id == e.id, Req.status == "approved")
+                          .order_by(User.nickname)).all()
+        awarded = {a.child_id for a in
+                   db.scalars(select(Award).where(Award.event_id == e.id)).all()}
+        return render(request, "participants.html",
+                      {"event": e, "kids": kids, "awarded": awarded, "error": error}, 403)
+    try:
+        pts = max(0, min(1000, int(points)))
+    except ValueError:
+        pts = 10
+    db.add(Award(child_id=child_id, event_id=e.id, title=award_title.strip()[:200], points=pts))
+    child.points += pts
+    db.add(Letter(to_user_id=child_id,
+                  title=f"🏅 Award: {award_title.strip()[:80]}",
+                  body=(f"Congratulations {child.nickname}! You completed '{e.title}' and earned "
+                        f"the award '{award_title.strip()}' plus {pts} points!")))
+    db.commit()
+    return RedirectResponse(f"/organiser/events/{e.id}/participants", status_code=303)
 
 
 @router.post("/organiser/photos/{photo_id}/delete")

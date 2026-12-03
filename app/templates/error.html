@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ t('error_' ~ code) }}{% endblock %}
+{% block content %}
+<div class="error-page">
+  <h1>🐯 {{ code }}</h1>
+  <p>{{ t('error_' ~ code ~ '_title') }}</p>
+  {% if message %}<p class="error">{{ t(message) }}</p>{% endif %}
+  <p><a href="/" class="btn">{{ t('back_home') }}</a></p>
+</div>
+{% endblock %}

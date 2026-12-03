@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ t('passport_page_title') }} — {{ child.nickname }}{% endblock %}
+{% block content %}
+<h1>🛂 {{ t('passport_page_title') }}</h1>
+<p><a href="/parent">← {{ t('dashboard') }}</a></p>
+<div class="passport">
+  <h2>{{ child.nickname }}</h2>
+  <ul>
+    <li>⭐ {{ t('points') }}: <strong>{{ child.points }}</strong></li>
+    <li>💎 {{ t('gem_count') }}: <strong>{{ child.gems }}</strong></li>
+    <li>🦸 {{ t('my_superpower') }}:
+      {% if child.superpower %}<strong>{{ t('superpower_' ~ child.superpower | lower) }}</strong>
+      {% else %}{{ t('no_superpower') }}{% endif %}
+    </li>
+  </ul>
+  <h3>🏅 {{ t('passport_title') }}</h3>
+  <ul>
+  {% for a in awards %}
+    <li>🎖️ {{ a.title }} — {{ a.points }} {{ t('points') }} · {{ a.created_at | dmy }}</li>
+  {% else %}
+    <li>{{ t('passport_empty') }}</li>
+  {% endfor %}
+  </ul>
+</div>
+{% endblock %}

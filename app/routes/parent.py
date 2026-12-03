@@ -1,12 +1,12 @@
 """Parent: requests inbox with approve/decline -> Letter to child."""
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..db import Event, Letter, Request as Req, User, get_db
+from ..db import Award, Event, Letter, Request as Req, User, get_db
 from ..guards import require_parent
 from ..web import render
 
@@ -47,6 +47,17 @@ def decide(db: Session, user, req_id: int, decision: str):
                 f"You can ask about another event!")
     db.add(Letter(to_user_id=child.id, title=title, body=body))
     db.commit()
+
+
+@router.get("/parent/children/{child_id}/passport")
+def passport(child_id: int, request: Request, user=Depends(require_parent),
+             db: Session = Depends(get_db)):
+    child = db.get(User, child_id)
+    if not child or child.parent_id != user.id or child.role != "child":
+        raise HTTPException(status_code=404)
+    awards = db.scalars(select(Award).where(Award.child_id == child.id)
+                        .order_by(Award.created_at.desc())).all()
+    return render(request, "passport.html", {"child": child, "awards": awards})
 
 
 @router.post("/parent/requests/{req_id}/approve")

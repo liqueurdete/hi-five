@@ -4,12 +4,13 @@ from datetime import datetime, timedelta, timezone
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .auth import (COOKIE, create_session, destroy_session, hash_secret,
                    register_login_attempt, serializer, verify_secret)
-from .db import GameQuestion, Photo, SessionLocal, User, get_db, init_db, load_states
+from .db import Feedback, GameQuestion, Photo, SessionLocal, User, get_db, init_db, load_states
 from .guards import require_admin, require_child, require_organiser, require_parent
 from .i18n import LANG_COOKIE, lang_for, translator
 from .routes import admin as admin_routes
@@ -66,6 +67,47 @@ def privacy(request: Request):
 @app.get("/terms")
 def terms(request: Request):
     return render(request, "terms.html", {})
+
+
+# --- Feedback (any logged-in role) ---
+
+@app.get("/feedback")
+def feedback_page(request: Request, user: User = Depends(current_user)):
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    return render(request, "feedback.html", {"error": None})
+
+
+@app.post("/feedback")
+def feedback_submit(request: Request, user: User = Depends(current_user),
+                    db: Session = Depends(get_db), text: str = Form(...)):
+    text = text.strip()
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    if not text or len(text) > 2000:
+        return render(request, "feedback.html", {"error": "error_feedback"}, 400)
+    db.add(Feedback(user_id=user.id, role=user.role, text=text[:2000]))
+    db.commit()
+    return render(request, "feedback.html", {"error": None, "sent": True})
+
+
+# --- Friendly 404 / 500 ---
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    if exc.status_code in (303, 307) or "Location" in (exc.headers or {}):
+        return RedirectResponse(exc.headers["Location"], status_code=exc.status_code)
+    if request.url.path.startswith("/photo/") or request.url.path.startswith("/static/"):
+        raise exc
+    return render(request, "error.html",
+                  {"code": exc.status_code,
+                   "message": exc.detail if isinstance(exc.detail, str) else None},
+                  exc.status_code)
+
+
+@app.exception_handler(Exception)
+async def server_error_handler(request: Request, exc: Exception):
+    return render(request, "error.html", {"code": 500, "message": None}, 500)
 
 
 def login_check(db: Session, user: User | None, email_or_nick: str, password: str,
@@ -252,12 +294,4 @@ def organiser_dashboard(request: Request, user: User = Depends(require_organiser
                                               "photos_count": photos_count})
 
 
-# --- Admin ---
-
-
-@app.get("/admin")
-def admin_dashboard(request: Request, user: User = Depends(require_admin),
-                    db: Session = Depends(get_db)):
-    from .routes.admin import waiting_organisers
-    return render(request, "dashboard.html", {"role": "admin",
-                                              "waiting": waiting_organisers(db)})
+# --- Admin: /admin lives in routes/admin.py ---

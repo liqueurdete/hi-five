@@ -19,7 +19,7 @@
     <button type="submit">{{ t('add_child') }}</button>
   </form>
   <h2>Children</h2>
-  <ul>{% for c in children %}<li>{{ c.nickname }} ({{ c.age_band }})</li>{% endfor %}</ul>
+  <ul>{% for c in children %}<li>{{ c.nickname }} ({{ c.age_band }}) · <a href="/parent/children/{{ c.id }}/passport">🛂 {{ t('passport_page_title') }}</a></li>{% endfor %}</ul>
   <p><a href="/parent/requests">🔔 {{ t('requests_title') }}{% if pending_requests %} ({{ pending_requests }}){% endif %}</a></p>
 {% elif role == 'organiser' %}
   {% if not user.approved %}<p class="error">{{ t('organiser_note') }}</p>{% endif %}
@@ -29,26 +29,10 @@
     <li>
       <a href="/organiser/events/{{ e.id }}"><strong>{{ e.title }}</strong></a> —
       {{ t('event_status_' ~ e.status) }}{% if not e.status == 'published' and not photos_count[e.id] %} · ⚠️ {{ t('error_photo_needed') }}{% endif %}
-      <br><small>{{ e.start_at | dmy }} · {{ t('topic_' ~ e.topic) }}</small>
+      <br><small>{{ e.start_at | dmy }} · {{ t('topic_' ~ e.topic) }} · <a href="/organiser/events/{{ e.id }}/participants">👥 {{ t('participants_title') }}</a></small>
     </li>
   {% else %}
     <li>{{ t('no_events_yet') }}</li>
-  {% endfor %}
-  </ul>
-{% elif role == 'admin' %}
-  <h2>{{ t('approve_organisers') }}</h2>
-  <ul>
-  {% for o in waiting %}
-    <li>{{ o.display_name }} ({{ o.email }})
-      <form method="post" action="/admin/organisers/{{ o.id }}/approve" class="inline">
-        <button type="submit">✅ {{ t('approve') }}</button>
-      </form>
-      <form method="post" action="/admin/organisers/{{ o.id }}/reject" class="inline">
-        <button type="submit">❌ {{ t('reject') }}</button>
-      </form>
-    </li>
-  {% else %}
-    <li>{{ t('none_waiting') }}</li>
   {% endfor %}
   </ul>
 {% endif %}

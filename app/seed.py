@@ -7,8 +7,8 @@ from datetime import datetime, time, timedelta, timezone
 from PIL import Image, ImageDraw
 from sqlalchemy import select
 
-from .db import (Award, Event, GameQuestion, KeywordFilter, Letter, MYT, Photo, Request,
-                 Review, SessionLocal, User, KeywordFilter as KF, init_db)
+from .db import (Award, Event, Feedback, GameQuestion, KeywordFilter, Letter, MYT, Photo,
+                 Request, Review, SessionLocal, User, KeywordFilter as KF, init_db)
 from .auth import hash_secret
 
 TOPIC_META = {
@@ -43,7 +43,7 @@ def run():
     init_db()
     db = SessionLocal()
     # wipe
-    for model in (Review, Request, Award, Letter, GameQuestion, Photo, Event, KF, User):
+    for model in (Review, Request, Award, Letter, GameQuestion, Photo, Event, Feedback, KF, User):
         for row in db.scalars(select(model)):
             db.delete(row)
         db.commit()
@@ -137,6 +137,15 @@ def run():
                        body="Play Treasure Path in the Game Room.")])
     db.add(Award(child_id=kids[0].id, event_id=events[0].id,
                  title="Robotics Starter Badge", points=10))
+    add_game_questions(db)
+    db.add(KF(word="judi"))
+    db.commit()
+    db.close()
+    print("Seed complete: 1 admin, 2 parents, 3 children, 5 organisers, 16 events.")
+
+
+def add_game_questions(db) -> None:
+    """Shared question list: used by the seed and by startup when GameQuestion is empty."""
     qz = [
         ("Which animal sleeps standing up?", "Zebra", "Giraffe", "a", "b"),
         ("What is 7 + 8?", "15", "16", "a", "b"),
@@ -177,10 +186,7 @@ def run():
         ms, a_ms, b_ms = ms_texts[en]
         db.add(GameQuestion(text_en=en, text_ms=ms, choice_a_en=a_en, choice_a_ms=a_ms,
                             choice_b_en=b_en, choice_b_ms=b_ms, answer=ans))
-    db.add(KF(word="judi"))
     db.commit()
-    db.close()
-    print("Seed complete: 1 admin, 2 parents, 3 children, 5 organisers, 16 events.")
 
 
 if __name__ == "__main__":

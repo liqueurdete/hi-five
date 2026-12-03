@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from .auth import (COOKIE, create_session, destroy_session, hash_secret,
                    register_login_attempt, serializer, verify_secret)
-from .db import Photo, SessionLocal, User, get_db, init_db, load_states
+from .db import GameQuestion, Photo, SessionLocal, User, get_db, init_db, load_states
 from .guards import require_admin, require_child, require_organiser, require_parent
 from .i18n import LANG_COOKIE, lang_for, translator
 from .routes import admin as admin_routes
@@ -32,6 +32,10 @@ if os.environ.get("SEED_ON_START", "1") == "1":
         if _db.scalar(select(func.count(User.id))) == 0:
             from .seed import run as seed_run
             seed_run()
+        elif _db.scalar(select(func.count(GameQuestion.id))) == 0:
+            # Existing DB (users present): seed never ran, so fill in game questions only.
+            from .seed import add_game_questions
+            add_game_questions(_db)
 
 CONSENT_VERSION = "v1.0-2026-12"
 

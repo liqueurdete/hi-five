@@ -74,6 +74,10 @@ def _run_state(db, user) -> dict:
     if not r:
         return {"active": False, "step": 0, "gems": 0, "last": None, "path": [],
                 "final": False}
+    if r.get("done"):
+        # Run ended (bomb / wrong answer / finished): keep the result until a new run starts.
+        return {"active": False, "step": r["step"], "gems": r["gems"], "last": r["done"],
+                "path": r["path"], "final": False}
     return {"active": True, "step": r["step"], "gems": r["gems"], "last": r["last"],
             "path": r["path"], "final": r["step"] >= STEPS_PER_RUN}
 
@@ -89,7 +93,7 @@ def game(request: Request, user: User = Depends(require_child), db=Depends(get_d
 
 @router.post("/child/game/start")
 def game_start(request: Request, user: User = Depends(require_child), db=Depends(get_db)):
-    _runs[user.id] = {"step": 0, "gems": 0, "last": None, "q": None, "path": []}
+    _runs[user.id] = {"step": 0, "gems": 0, "last": None, "q": None, "path": [], "done": None}
     return RedirectResponse("/child/game", status_code=303)
 
 
@@ -99,12 +103,13 @@ def game_door(request: Request, door: str = Form(...),
     if door not in ("left", "right"):
         raise HTTPException(status_code=403)
     r = _runs.get(user.id)
-    if not r or r.get("q") or r["step"] >= STEPS_PER_RUN:
+    if not r or r.get("q") or r.get("done") or r["step"] >= STEPS_PER_RUN:
         return RedirectResponse("/child/game", status_code=303)
     roll = random.random()
     if roll < GEM_CHANCE:
         r["last"] = "gem"
         user.gems += 1
+        r["gems"] += 1
         db.commit()
     elif roll < QUESTION_CHANCE:
         q = db.scalar(select(GameQuestion).order_by(func.random()))
@@ -117,12 +122,12 @@ def game_door(request: Request, door: str = Form(...),
             r["last"] = "question"
     else:
         r["last"] = "bomb"
-        _runs.pop(user.id, None)
+        r["done"] = "bomb"
     if r.get("q") is None:
         r["path"].append(r["last"])
         r["step"] += 1
         if r["step"] >= STEPS_PER_RUN:
-            _runs.pop(user.id, None)
+            r["done"] = "finished"
     return RedirectResponse("/child/game", status_code=303)
 
 
@@ -130,22 +135,23 @@ def game_door(request: Request, door: str = Form(...),
 def game_answer(request: Request, choice: str = Form(...),
                 user: User = Depends(require_child), db=Depends(get_db)):
     r = _runs.get(user.id)
-    if not r or not r.get("q"):
+    if not r or not r.get("q") or r.get("done"):
         return RedirectResponse("/child/game", status_code=303)
     q = db.get(GameQuestion, r["q"])
     r["q"] = None
     if q and choice == q.answer:
         r["last"] = "answered"
         user.gems += 1
+        r["gems"] += 1
         db.commit()
     else:
         r["last"] = "wrong"
-        _runs.pop(user.id, None)
+        r["done"] = "wrong"
         return RedirectResponse("/child/game", status_code=303)
     r["path"].append("gem")
     r["step"] += 1
     if r["step"] >= STEPS_PER_RUN:
-        _runs.pop(user.id, None)
+        r["done"] = "finished"
     return RedirectResponse("/child/game", status_code=303)
 
 

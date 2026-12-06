@@ -145,47 +145,56 @@ def run():
 
 
 def add_game_questions(db) -> None:
-    """Shared question list: used by the seed and by startup when GameQuestion is empty."""
+    """Shared question list: used by the seed and synced into existing DBs at startup.
+    Tuples: (text_en, choice_a_en, choice_b_en, answer, text_ms, choice_a_ms, choice_b_ms)."""
     qz = [
-        ("Which animal sleeps standing up?", "Zebra", "Giraffe", "a", "b"),
-        ("What is 7 + 8?", "15", "16", "a", "b"),
-        ("Which planet is closest to the Sun?", "Mercury", "Venus", "a", "b"),
-        ("How many legs does a spider have?", "6", "8", "a", "b"),
-        ("What do caterpillars turn into?", "Butterflies", "Beetles", "a", "b"),
-        ("Which is the biggest state in Malaysia?", "Sarawak", "Pahang", "a", "b"),
-        ("Water boils faster when it is…", "Hot already", "Cold", "a", "b"),
-        ("Which of these is a fruit?", "Durian", "Rendang", "a", "b"),
-        ("What colour do you get mixing red and yellow?", "Orange", "Green", "a", "b"),
-        ("How many days in a leap year?", "365", "366", "a", "b"),
-        ("The national flower of Malaysia is…", "Hibiscus", "Orchid", "a", "b"),
-        ("Which is a mammal?", "Dolphin", "Shark", "a", "b"),
-        ("Which animal says 'moo'?", "Cow", "Duck", "a", "b"),
-        ("Rainbows appear after…", "Rain", "Snow", "a", "b"),
-        ("What do bees make?", "Honey", "Milk", "a", "b"),
-        ("Mount Kinabalu is in…", "Sabah", "Sarawak", "a", "b"),
+        ("Which animal can sleep standing up?", "Cat", "Horse", "b",
+         "Haiwan manakah boleh tidur sambil berdiri?", "Kucing", "Kuda"),
+        ("What is 7 + 8?", "15", "16", "a",
+         "Berapakah 7 + 8?", "15", "16"),
+        ("Which planet is closest to the Sun?", "Venus", "Mercury", "b",
+         "Planet manakah paling hampir dengan Matahari?", "Zuhrah", "Utarid"),
+        ("How many legs does a spider have?", "6", "8", "b",
+         "Berapakah bilangan kaki labah-labah?", "6", "8"),
+        ("What do caterpillars turn into?", "Butterflies", "Beetles", "a",
+         "Ulat bertukar menjadi apa?", "Rama-rama", "Kumbang"),
+        ("Which is the biggest state in Malaysia?", "Pahang", "Sarawak", "b",
+         "Negeri manakah paling besar di Malaysia?", "Pahang", "Sarawak"),
+        ("Which is the longest river in Malaysia?", "Rajang River", "Pahang River", "a",
+         "Sungai manakah paling panjang di Malaysia?", "Sungai Rajang", "Sungai Pahang"),
+        ("Which of these is a fruit?", "Rendang", "Durian", "b",
+         "Antara berikut, yang manakah buah?", "Rendang", "Durian"),
+        ("What colour do you get mixing red and yellow?", "Orange", "Green", "a",
+         "Merah dicampur kuning menghasilkan warna…", "Oren", "Hijau"),
+        ("How many days are in a leap year?", "365", "366", "b",
+         "Berapakah bilangan hari dalam tahun lompat?", "365", "366"),
+        ("The national flower of Malaysia is…", "Hibiscus", "Orchid", "a",
+         "Bunga kebangsaan Malaysia ialah…", "Bunga raya", "Orkid"),
+        ("Which is a mammal?", "Shark", "Dolphin", "b",
+         "Yang manakah mamalia?", "Yu", "Lumba-lumba"),
+        ("Which animal says 'moo'?", "Cow", "Duck", "a",
+         "Haiwan manakah bersuara 'moo'?", "Lembu", "Itik"),
+        ("Rainbows appear after…", "Snow", "Rain", "b",
+         "Pelangi muncul selepas…", "Salji", "Hujan"),
+        ("What do bees make?", "Honey", "Milk", "a",
+         "Lebah menghasilkan apa?", "Madu", "Susu"),
+        ("Mount Kinabalu is in…", "Sarawak", "Sabah", "b",
+         "Gunung Kinabalu berada di…", "Sarawak", "Sabah"),
     ]
-    ms_texts = {
-        qz[0][0]: ("Haiwan manakah tidur sambil berdiri?", "Zebra", "Giraf"),
-        qz[1][0]: ("Berapakah 7 + 8?", "15", "16"),
-        qz[2][0]: ("Planet manakah paling hampir dengan Matahari?", "Utarid", "Zuhrah"),
-        qz[3][0]: ("Berapakah bilangan kaki labah-labah?", "6", "8"),
-        qz[4][0]: ("Ulat bertukar menjadi apa?", "Rama-rama", "Kumbang"),
-        qz[5][0]: ("Negeri manakah paling besar di Malaysia?", "Sarawak", "Pahang"),
-        qz[6][0]: ("Air mendidih lebih cepat apabila ia…", "Sudah panas", "Sejuk"),
-        qz[7][0]: ("Antara berikut, yang manakah buah?", "Durian", "Rendang"),
-        qz[8][0]: ("Merah dicampur kuning menghasilkan warna…", "Oren", "Hijau"),
-        qz[9][0]: ("Berapakah bilangan hari dalam tahun lompat?", "365", "366"),
-        qz[10][0]: ("Bunga kebangsaan Malaysia ialah…", "Bunga raya", "Orkid"),
-        qz[11][0]: ("Yang manakah mamalia?", "Lumba-lumba", "Yu"),
-        qz[12][0]: ("Haiwan manakah bersuara 'moo'?", "Lembu", "Itik"),
-        qz[13][0]: ("Pelangi muncul selepas…", "Hujan", "Salji"),
-        qz[14][0]: ("Lebah menghasilkan apa?", "Madu", "Susu"),
-        qz[15][0]: ("Gunung Kinabalu berada di…", "Sabah", "Sarawak"),
-    }
-    for (en, a_en, b_en, ans, _b2) in qz:
-        ms, a_ms, b_ms = ms_texts[en]
-        db.add(GameQuestion(text_en=en, text_ms=ms, choice_a_en=a_en, choice_a_ms=a_ms,
-                            choice_b_en=b_en, choice_b_ms=b_ms, answer=ans))
+    existing = {q.text_en: q for q in db.scalars(select(GameQuestion)).all()}
+    wanted = {q[0] for q in qz}
+    for en, a_en, b_en, ans, ms, a_ms, b_ms in qz:
+        row = existing.get(en)
+        if row:
+            row.text_ms, row.choice_a_en, row.choice_b_en = ms, a_en, b_en
+            row.choice_a_ms, row.choice_b_ms, row.answer = a_ms, b_ms, ans
+        else:
+            db.add(GameQuestion(text_en=en, text_ms=ms, choice_a_en=a_en,
+                                choice_a_ms=a_ms, choice_b_en=b_en,
+                                choice_b_ms=b_ms, answer=ans))
+    for row in existing.values():
+        if row.text_en not in wanted:
+            db.delete(row)
     db.commit()
 
 

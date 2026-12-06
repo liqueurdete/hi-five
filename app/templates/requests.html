@@ -1,22 +1,24 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block title %}{{ t('requests_title') }} — {{ t('site_name') }}{% endblock %}
 {% block content %}
-<h1>🔔 {{ t('requests_title') }}</h1>
+<p class="label">{{ t('role_parent') }}</p>
+<h1>{{ t('requests_title') }}</h1>
 <div class="stack">
 {% for req, child, event in rows %}
-  <div class="card row" style="justify-content:space-between">
-    <div>
+  <div class="card req-row">
+    <div class="who">
       <strong>{{ child.nickname }}</strong> → <a href="/events/{{ event.id }}">{{ event.title }}</a><br>
-      <small>{{ event.start_at | dmy }} · {% if event.price_rm == 0 %}{{ t('free') }}{% else %}RM{{ event.price_rm }}{% endif %}</small>
+      <small>{{ event.start_at | nicedate(lang) }} · {% if event.price_rm == 0 %}{{ t('free') }}{% else %}RM{{ event.price_rm }}{% endif %}</small>
     </div>
-    <div class="row">
+    <div class="row" style="gap:8px">
       <span class="chip {{ 'chip-primary' if req.status == 'approved' else ('chip-danger' if req.status == 'declined' else 'chip-accent') }}">{{ t('request_status_' ~ req.status) }}</span>
       {% if req.status == 'pending' %}
       <form method="post" action="/parent/requests/{{ req.id }}/approve" class="inline">
-        <button type="submit" class="btn">✅ {{ t('approve') }}</button>
+        <button type="submit" class="btn">{{ icon('check', 14) }} {{ t('approve') }}</button>
       </form>
       <form method="post" action="/parent/requests/{{ req.id }}/decline" class="inline">
-        <button type="submit" class="btn btn-outline">❌ {{ t('decline') }}</button>
+        <button type="submit" class="btn btn-outline">{{ icon('x', 14) }} {{ t('decline') }}</button>
       </form>
       {% endif %}
     </div>

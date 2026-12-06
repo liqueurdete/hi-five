@@ -1,65 +1,61 @@
 {% extends "base.html" %}
 {% from "_event_card.html" import event_card %}
+{% from "_icons.html" import icon %}
 {% block title %}{{ t('events_title') }} — {{ t('site_name') }}{% endblock %}
 {% block content %}
+<p class="label">{{ t('events_title') }}</p>
 <h1>{{ t('events_title') }}</h1>
 
-<details class="filters" {% if f.q or f.topic or f.state or f.free or f.date_from or f.date_to or f.age_band or f.mine %}open{% endif %}>
-  <summary>{{ t('search') }} 🔎</summary>
-  <form method="get" action="/events">
-    <div>
-      <label for="q">{{ t('search') }}</label>
-      <input id="q" name="q" value="{{ f.q }}">
-    </div>
-    <div>
-      <label for="topic">{{ t('topic') }}</label>
-      <select id="topic" name="topic">
-        <option value="">{{ t('any') }}</option>
-        {% for tp in topics %}<option value="{{ tp }}" {% if f.topic == tp %}selected{% endif %}>{{ t('topic_' ~ tp) }}</option>{% endfor %}
-      </select>
-    </div>
-    <div>
-      <label for="state">{{ t('state') }}</label>
-      <select id="state" name="state">
-        <option value="">{{ t('any') }}</option>
-        {% for s in states %}<option value="{{ s }}" {% if f.state == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
-      </select>
-    </div>
-    <div class="row">
+<div class="filter-bar">
+  <nav class="topic-pills" aria-label="{{ t('topic') }}">
+    <a href="{{ topic_links[''] }}" class="{{ 'active' if not f.topic }}">{{ t('any') }} <span class="count">{{ topic_counts.get('', 0) }}</span></a>
+    {% for tp in topics %}
+    <a href="{{ topic_links[tp] }}" class="{{ 'active' if f.topic == tp }}">{{ t('topic_' ~ tp) }} <span class="count">{{ topic_counts.get(tp, 0) }}</span></a>
+    {% endfor %}
+  </nav>
+  <form class="filter-form" method="get" action="/events">
+    <input type="hidden" name="topic" value="{{ f.topic }}">
+    <span class="pill-input">{{ icon('search', 16) }}<input type="search" name="q" value="{{ f.q }}" aria-label="{{ t('search') }}" placeholder="{{ t('search') }}"></span>
+    <select name="when" aria-label="{{ t('when_label') }}">
+      <option value="">{{ t('any_time') }}</option>
+      <option value="week" {% if f.when == 'week' %}selected{% endif %}>{{ t('this_week') }}</option>
+      <option value="month" {% if f.when == 'month' %}selected{% endif %}>{{ t('this_month') }}</option>
+    </select>
+    <select name="state" aria-label="{{ t('state') }}">
+      <option value="">{{ t('any') }} {{ t('state') }}</option>
+      {% for s in states %}<option value="{{ s }}" {% if f.state == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+    <select name="age_band" aria-label="{{ t('age_band') }}">
+      <option value="">{{ t('any') }} {{ t('age_band') }}</option>
+      {% for ab in age_bands %}<option value="{{ ab }}" {% if f.age_band == ab %}selected{% endif %}>{{ t('age_' ~ ab | replace('-', '_')) }}</option>{% endfor %}
+    </select>
+    <span class="toggle-pill">
       <input type="checkbox" id="free" name="free" value="1" {% if f.free %}checked{% endif %}>
-      <label for="free" style="margin-top:0">{{ t('free_only') }}</label>
-    </div>
-    <div>
-      <label for="date_from">{{ t('date_from') }}</label>
-      <input type="date" id="date_from" name="date_from" value="{{ f.date_from }}">
-    </div>
-    <div>
-      <label for="date_to">{{ t('date_to') }}</label>
-      <input type="date" id="date_to" name="date_to" value="{{ f.date_to }}">
-    </div>
-    <div>
-      <label for="age_band">{{ t('age_band') }}</label>
-      <select id="age_band" name="age_band">
-        <option value="">{{ t('any') }}</option>
-        {% for ab in age_bands %}<option value="{{ ab }}" {% if f.age_band == ab %}selected{% endif %}>{{ t('age_' ~ ab | replace('-', '_')) }}</option>{% endfor %}
-      </select>
-    </div>
+      <label for="free">{{ t('free_only') }}</label>
+    </span>
     {% if user and user.role == 'child' and user.superpower %}
-    <div class="row">
+    <span class="toggle-pill">
       <input type="checkbox" id="mine" name="mine" value="1" {% if f.mine %}checked{% endif %}>
-      <label for="mine" style="margin-top:0">{{ t('match_superpower') }} ({{ user.superpower }})</label>
-    </div>
+      <label for="mine">{{ t('match_superpower') }}</label>
+    </span>
     {% endif %}
-    <div class="filter-actions">
-      <button type="submit" class="btn">🔍 {{ t('search') }}</button>
-      <a href="/events/map" class="chip chip-lg">🗺️ {{ t('show_map') }}</a>
-    </div>
+    <button type="submit" class="btn">{{ t('search') }}</button>
+    <a href="/events/map" class="btn-outline btn">{{ icon('map-pin', 14) }} {{ t('show_map') }}</a>
+    <details class="more-dates-wrap">
+      <summary class="label">{{ t('more_dates') }}</summary>
+      <div class="more-dates">
+        <input type="date" id="date_from" name="date_from" value="{{ f.date_from }}" aria-label="{{ t('date_from') }}">
+        <input type="date" id="date_to" name="date_to" value="{{ f.date_to }}" aria-label="{{ t('date_to') }}">
+      </div>
+    </details>
   </form>
-</details>
+</div>
 
-<div class="grid cols-3" style="margin-top:var(--gap)">
+<p class="label" style="margin:16px 0">{{ t('results_count', n=events|length) }}</p>
+
+<div class="grid cols-3">
 {% for e in events %}
-  {{ event_card(e, first_photo[e.id] if first_photo else None, t) }}
+  {{ event_card(e, first_photo[e.id] if first_photo else None, t, lang) }}
 {% else %}
   <p>{{ t('no_results') }}</p>
 {% endfor %}

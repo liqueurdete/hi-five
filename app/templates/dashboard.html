@@ -1,48 +1,84 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block content %}
-<h1>{{ t('dashboard') }} — {{ t('role_' ~ role) }}</h1>
-<p>👋 {{ t('welcome_back') }}</p>
+<p class="label">{{ t('role_' ~ role) }}</p>
+<h1>{{ t('dashboard') }}</h1>
 {% if role == 'parent' %}
   {% if error %}<p class="error">{{ t(error) }}</p>{% endif %}
-  <div class="grid cols-2">
-    <section class="card">
-      <h2>{{ t('add_child') }}</h2>
-      <form method="post" action="/parent/children">
-        <label for="nickname">{{ t('nickname') }}</label>
-        <input id="nickname" name="nickname" required maxlength="50" autocomplete="off">
-        <label for="pin">{{ t('pin') }}</label>
-        <input id="pin" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">
-        <label for="age_band">{{ t('age_band') }}</label>
-        <select id="age_band" name="age_band" required>
-          <option value="6-9">{{ t('age_6_9') }}</option>
-          <option value="10-12">{{ t('age_10_12') }}</option>
-          <option value="13-17">{{ t('age_13_17') }}</option>
-        </select>
-        <button type="submit" class="btn">{{ t('add_child') }}</button>
-      </form>
-    </section>
-    <section class="card">
-      <h2>Children</h2>
-      <ul class="stack" style="list-style:none;padding:0">
-        {% for c in children %}
-        <li><span class="chip chip-lg chip-accent">{{ c.nickname }} ({{ c.age_band }})</span>
-          <a class="chip chip-lg" href="/parent/children/{{ c.id }}/passport">🛂 {{ t('passport_page_title') }}</a></li>
-        {% endfor %}
-      </ul>
-      <p><a class="chip chip-lg" href="/parent/requests">🔔 {{ t('requests_title') }}{% if pending_requests %} ({{ pending_requests }}){% endif %}</a></p>
-    </section>
-  </div>
+  <section class="card" style="margin-bottom:var(--gap)">
+    <p class="label">{{ t('requests_waiting') }}</p>
+    {% if pending_requests %}<p>{{ t('results_count', n=pending_requests) }}</p>{% endif %}
+    <div class="stack">
+    {% for req, child, event in pending_rows[:3] %}
+      <div class="req-row">
+        <div class="who">
+          <strong>{{ child.nickname }}</strong> → <a href="/events/{{ event.id }}">{{ event.title }}</a><br>
+          <small>{{ event.start_at | nicedate(lang) }} · {% if event.price_rm == 0 %}{{ t('free') }}{% else %}RM{{ event.price_rm }}{% endif %}</small>
+        </div>
+        <div class="row" style="gap:8px">
+          <form method="post" action="/parent/requests/{{ req.id }}/approve" class="inline">
+            <button type="submit" class="btn">{{ t('approve') }}</button>
+          </form>
+          <form method="post" action="/parent/requests/{{ req.id }}/decline" class="inline">
+            <button type="submit" class="btn btn-outline">{{ t('decline') }}</button>
+          </form>
+        </div>
+      </div>
+    {% else %}
+      <p class="hint">{{ t('no_requests') }}</p>
+    {% endfor %}
+    </div>
+    {% if pending_requests %}<p><a href="/parent/requests">{{ t('requests_title') }} ({{ pending_requests }})</a></p>{% endif %}
+  </section>
+
+  <section class="card" style="margin-bottom:var(--gap)">
+    <p class="label">{{ t('children') }}</p>
+    <div class="stack">
+      {% for c in children %}
+      <div class="child-chip">
+        <span class="chip chip-lg chip-accent">{{ c.nickname }} ({{ c.age_band }})</span>
+        <a class="btn btn-outline" href="/parent/children/{{ c.id }}/passport" style="height:38px;font-size:0.9rem">{{ t('passport_page_title') }}</a>
+      </div>
+      {% else %}
+      <p class="hint">{{ t('children_empty') }}</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <details class="card">
+    <summary class="btn-outline btn" style="height:40px;font-size:0.9rem">{{ icon('plus', 14) }} {{ t('add_child') }}</summary>
+    <form method="post" action="/parent/children" style="margin-top:var(--gap)">
+      <label for="nickname">{{ t('nickname') }}</label>
+      <input id="nickname" name="nickname" required maxlength="50" autocomplete="off">
+      <label for="pin">{{ t('pin') }}</label>
+      <input id="pin" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="off">
+      <label for="age_band">{{ t('age_band') }}</label>
+      <select id="age_band" name="age_band" required>
+        <option value="6-9">{{ t('age_6_9') }}</option>
+        <option value="10-12">{{ t('age_10_12') }}</option>
+        <option value="13-17">{{ t('age_13_17') }}</option>
+      </select>
+      <button type="submit" class="btn">{{ t('add_child') }}</button>
+    </form>
+  </details>
 {% elif role == 'organiser' %}
   {% if not user.approved %}<p class="error">{{ t('organiser_note') }}</p>{% endif %}
-  <p><a href="/organiser/events/new" class="btn">➕ {{ t('new_event') }}</a></p>
+  <p><a href="/organiser/events/new" class="btn">{{ icon('plus', 14) }} {{ t('new_event') }}</a></p>
   <div class="grid cols-3">
   {% for e in events %}
-    <article class="card">
-      <h3><a href="/organiser/events/{{ e.id }}">{{ e.title }}</a></h3>
-      <p><span class="chip {{ 'chip-primary' if e.status == 'published' else 'chip-accent' }}">{{ t('event_status_' ~ e.status) }}</span>
-        {% if not e.status == 'published' and not photos_count[e.id] %} <span class="chip chip-danger">⚠️ {{ t('error_photo_needed') }}</span>{% endif %}
-      </p>
-      <p class="hint">{{ e.start_at | dmy }} · {{ t('topic_' ~ e.topic) }} · <a href="/organiser/events/{{ e.id }}/participants">👥 {{ t('participants_title') }}</a></p>
+    <article class="card event-card">
+      <div class="thumb-text">
+        <span class="label">{{ t('topic_' ~ e.topic) }}</span>
+        <a class="title-link" href="/organiser/events/{{ e.id }}">{{ e.title }}</a>
+      </div>
+      <p class="meta">{{ icon('calendar', 14) }}<span>{{ e.start_at | nicedate(lang) }}</span></p>
+      <div class="chips">
+        <span class="chip {{ 'chip-primary' if e.status == 'published' else 'chip-accent' }}">{{ t('event_status_' ~ e.status) }}</span>
+        {% if not e.status == 'published' and not photos_count[e.id] %} <span class="chip chip-danger">{{ t('error_photo_needed') }}</span>{% endif %}
+      </div>
+      <div class="card-foot" style="justify-content:flex-start">
+        <a class="btn btn-outline" href="/organiser/events/{{ e.id }}/participants" style="height:38px;font-size:0.9rem">{{ t('participants_title') }}</a>
+      </div>
     </article>
   {% else %}
     <p>{{ t('no_events_yet') }}</p>

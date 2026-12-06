@@ -63,12 +63,20 @@ def set_lang(code: str):
 @app.get("/")
 def home(request: Request, db: Session = Depends(get_db)):
     from .routes.events import first_photos
+    from .i18n import lang_for
     now = datetime.now(timezone.utc)
     upcoming = db.scalars(
         select(Event).where(Event.status == "published", Event.start_at >= now)
         .order_by(Event.start_at).limit(3)).all()
     first_photo = first_photos(db, [e.id for e in upcoming])
-    return render(request, "home.html", {"upcoming": upcoming, "first_photo": first_photo})
+    meta_count = db.scalar(
+        select(func.count(Event.id)).where(Event.status == "published", Event.start_at >= now))
+    meta_states = db.scalars(
+        select(Event.state).where(Event.status == "published", Event.start_at >= now)
+        .distinct()).all() if meta_count else []
+    return render(request, "home.html", {
+        "upcoming": upcoming, "first_photo": first_photo,
+        "meta_count": meta_count or 0, "meta_states": len(meta_states)})
 
 
 @app.get("/privacy")
@@ -326,7 +334,10 @@ def organiser_signup(request: Request, db: Session = Depends(get_db), email: str
 def parent_dashboard(request: Request, user: User = Depends(require_parent),
                      db: Session = Depends(get_db)):
     children = db.scalars(select(User).where(User.parent_id == user.id)).all()
-    return render(request, "dashboard.html", {"role": "parent", "children": children})
+    from .routes.parent import parent_requests
+    pending_rows = parent_requests(db, user.id, "pending")
+    return render(request, "dashboard.html", {"role": "parent", "children": children,
+                                              "pending_rows": pending_rows})
 @app.post("/parent/children")
 def add_child(request: Request, user: User = Depends(require_parent),
               db: Session = Depends(get_db), nickname: str = Form(...), pin: str = Form(...),

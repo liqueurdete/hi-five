@@ -19,6 +19,9 @@ def translator(request: Request):
     lang = lang_for(request)
     table = LOCALES.get(lang, LOCALES["en"])
 
-    def t(key: str) -> str:
-        return table.get(key) or LOCALES["en"].get(key, key)
+    def t(key: str, **kwargs) -> str:
+        text = table.get(key) or LOCALES["en"].get(key, key)
+        if kwargs:
+            text = text.format(**kwargs)
+        return text
     return t

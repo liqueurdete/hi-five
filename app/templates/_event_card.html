@@ -1,20 +1,28 @@
-{% macro event_card(e, photo_id, t) %}
-<article class="event-card card">
-  {% if photo_id %}
-  <img class="event-photo" src="/photo/{{ photo_id }}" alt="{{ e.title }}" loading="lazy" width="320" height="213">
-  {% else %}
-  <div class="event-photo ph ph-{{ e.topic }}"><span>{{ t('topic_' ~ e.topic) }}</span></div>
-  {% endif %}
-  <div class="event-body">
-    <a href="/events/{{ e.id }}"><strong>{{ e.title }}</strong></a>
-    <p class="meta">{{ e.start_at | dmy }} {{ e.start_at | hm }} · {{ e.state }}</p>
-    <div class="row">
-      <span class="chip chip-primary">{{ t('topic_' ~ e.topic) }}</span>
-      <span class="chip">{{ t('age_' ~ e.age_band | replace('-', '_')) }}</span>
-      {% if e.price_rm == 0 %}<span class="chip chip-accent">{{ t('free') }}</span>
-      {% else %}<span class="chip chip-primary">RM{{ e.price_rm }}</span>{% endif %}
-      {% if e.mode == 'online' %}<span class="chip chip-accent">💻 {{ t('online') }}</span>{% endif %}
+{% from "_icons.html" import icon %}
+{% macro event_card(e, photo_id, t, lang) %}
+<article class="card event-card">
+  <div class="thumb-row">
+    {% if photo_id %}
+    <img class="event-photo thumb-frame" src="/photo/{{ photo_id }}" alt="" loading="lazy" width="56" height="56">
+    {% else %}
+    <div class="event-photo ph ph-{{ e.topic }}"></div>
+    {% endif %}
+    <div class="thumb-text">
+      <span class="label">{{ t('topic_' ~ e.topic) }}</span>
+      <a class="title-link" href="/events/{{ e.id }}">{{ e.title }}</a>
     </div>
+  </div>
+  <p class="meta">{{ icon('calendar', 14) }}<span>{{ e.start_at | nicedate(lang) }}</span></p>
+  <p class="meta venue">{{ icon('map-pin', 14) }}<span>{{ e.venue_name }}{% if e.state %} · {{ e.state }}{% endif %}</span></p>
+  <p class="desc">{{ e.description }}</p>
+  <div class="chips">
+    <span class="chip">{{ t('age_' ~ e.age_band | replace('-', '_')) }}</span>
+    {% if e.price_rm == 0 %}<span class="chip chip-accent">{{ t('free') }}</span>
+    {% else %}<span class="chip chip-primary">RM{{ e.price_rm }}</span>{% endif %}
+    {% if e.mode == 'online' %}<span class="chip chip-primary">{{ t('online') }}</span>{% endif %}
+  </div>
+  <div class="card-foot">
+    <a class="btn" href="/events/{{ e.id }}">{{ t('view') }} {{ icon('arrow-up-right', 14) }}</a>
   </div>
 </article>
 {% endmacro %}

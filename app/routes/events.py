@@ -8,6 +8,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from urllib.parse import urlencode
+
 from ..constants import AGE_BANDS, TOPICS
 from ..db import MYT, Event, Photo, Request as Req, Review, User, get_db, load_states
 from ..guards import require_child, require_parent
@@ -81,18 +83,39 @@ def superpower_topics(superpower: str | None) -> list[str]:
 @router.get("/events")
 def events(request: Request, db: Session = Depends(get_db), q: str = "", topic: str = "",
            state: str = "", free: str = "", date_from: str = "", date_to: str = "",
-           age_band: str = "", mine: str = ""):
+           age_band: str = "", mine: str = "", when: str = ""):
     user = current_user(request, db)
+    # "when" is converted to a MYT date window; exact dates still win when given.
+    if when in ("week", "month") and not (date_from.strip() or date_to.strip()):
+        now_my = datetime.now(MYT)
+        date_from = now_my.date().isoformat()
+        days = 7 if when == "week" else 31
+        date_to = (now_my + timedelta(days=days)).date().isoformat()
     results = search_events(db, q, topic, state, free, date_from, date_to, age_band)
     if mine == "1" and user and user.role == "child" and user.superpower:
         topics = superpower_topics(user.superpower)
         results = [e for e in results if e.topic in topics] if topics else results
     first_photo = first_photos(db, [e.id for e in results])
+    # Topic pills: counts of the current search ignoring the topic filter.
+    base = search_events(db, q, "", state, free, date_from, date_to, age_band)
+    if mine == "1" and user and user.role == "child" and user.superpower:
+        sp_topics = superpower_topics(user.superpower)
+        base = [e for e in base if e.topic in sp_topics] if sp_topics else base
+    topic_counts = {"": len(base)}
+    for tp in TOPICS:
+        topic_counts[tp] = sum(1 for e in base if e.topic == tp)
+    keep = {k: v for k, v in {"q": q, "state": state, "free": free, "date_from": date_from,
+                              "date_to": date_to, "age_band": age_band,
+                              "mine": mine, "when": when}.items() if v}
+    topic_links = {"": "/events?" + urlencode(keep) if keep else "/events"}
+    for tp in TOPICS:
+        topic_links[tp] = "/events?" + urlencode({**keep, "topic": tp})
     return render(request, "events.html", {
         "events": results, "first_photo": first_photo, "states": load_states(),
         "topics": TOPICS, "age_bands": AGE_BANDS,
+        "topic_counts": topic_counts, "topic_links": topic_links,
         "f": {"q": q, "topic": topic, "state": state, "free": free, "date_from": date_from,
-              "date_to": date_to, "age_band": age_band, "mine": mine}})
+              "date_to": date_to, "age_band": age_band, "mine": mine, "when": when}})
 
 
 @router.get("/events/map", response_class=HTMLResponse)

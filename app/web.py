@@ -28,6 +28,32 @@ templates.env.globals["adventure_js_v"] = int(os.path.getmtime("app/static/js/ad
 templates.env.filters["dmy"] = lambda dt: _utc(dt).astimezone(MYT).strftime("%d/%m/%Y") if dt else ""
 templates.env.filters["hm"] = lambda dt: _utc(dt).astimezone(MYT).strftime("%H:%M") if dt else ""
 
+_NICE_DAYS_EN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+_NICE_DAYS_MS = ["Isn", "Sel", "Rab", "Kha", "Jum", "Sab", "Ahd"]
+_NICE_MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+_NICE_MONTHS_MS = ["Jan", "Feb", "Mac", "Apr", "Mei", "Jun",
+                   "Jul", "Ogo", "Sep", "Okt", "Nov", "Dis"]
+
+
+def nicedate(dt, lang="en"):
+    """Human date in MYT, e.g. "Sat 12 Dec, 10:00am" / "Sab 12 Dis, 10:00 pagi"."""
+    if dt is None:
+        return ""
+    d = _utc(dt).astimezone(MYT)
+    days = _NICE_DAYS_MS if lang == "ms" else _NICE_DAYS_EN
+    months = _NICE_MONTHS_MS if lang == "ms" else _NICE_MONTHS_EN
+    h = d.hour % 12 or 12
+    if lang == "ms":
+        ampm = "pagi" if d.hour < 12 else "ptg"
+        time_part = f"{h}:{d.minute:02d} {ampm}"
+    else:
+        time_part = f"{h}:{d.minute:02d}{'am' if d.hour < 12 else 'pm'}"
+    return f"{days[d.weekday()]} {d.day} {months[d.month - 1]}, {time_part}"
+
+
+templates.env.filters["nicedate"] = nicedate
+
 
 def current_user(request: Request, db: SessionLocal = Depends(get_db)):
     raw = request.cookies.get(COOKIE)

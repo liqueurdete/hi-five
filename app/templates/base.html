@@ -7,14 +7,15 @@
 <link rel="stylesheet" href="/static/css/style.css?v={{ css_v }}">
 </head>
 <body class="{% block bodyclass %}{% endblock %}">
+{% from "_icons.html" import icon %}
 <header class="site-header">
   <div class="container">
-    <a href="/" class="brand"><span class="brand-face">🐯</span><span class="brand-long">{{ t('site_name') }}</span><span class="brand-short">Hi-Five</span></a>
+    <a href="/" class="brand"><span class="brand-mark">H5</span><span>Hi-Five</span><span class="brand-region">Malaysia</span></a>
     <nav>
       {% if user %}
-        <a href="/{{ user.role }}">{{ t('dashboard') }}</a>
+        <a href="/{{ user.role }}" class="{{ 'active' if request.url.path == '/' ~ user.role }}">{{ t('dashboard') }}</a>
         {% if user.role == 'parent' %}
-          <a href="/parent/requests">🔔{% if pending_requests %}<strong class="badge">{{ pending_requests }}</strong>{% endif %}</a>
+          <a href="/parent/requests" class="nav-icon {{ 'active' if request.url.path == '/parent/requests' }}" aria-label="{{ t('requests_title') }}">{{ icon('bell', 20) }}{% if pending_requests %}<span class="badge">{{ pending_requests }}</span>{% endif %}</a>
         {% endif %}
         <form method="post" action="/logout" class="inline"><button class="link">{{ t('log_out') }}</button></form>
       {% else %}

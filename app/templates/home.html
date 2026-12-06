@@ -1,48 +1,85 @@
 {% extends "base.html" %}
 {% from "_event_card.html" import event_card %}
+{% from "_icons.html" import icon %}
 {% block content %}
-<section class="hero card home-hero">
-  <div class="hero-left">
-    <h1>{{ t('site_name') }}</h1>
-    <p class="tagline">{{ t('tagline') }}</p>
-    <p>{{ t('home_intro') }}</p>
-    <form class="search-bar" method="get" action="/events" role="search">
-      <label class="visually-hidden" for="home-q">{{ t('search') }}</label>
-      <input id="home-q" type="search" name="q" placeholder="{{ t('search') }}">
-      <button type="submit" class="btn">🔍 {{ t('search') }}</button>
-    </form>
-    <div class="row">
-      <a class="chip chip-lg chip-accent" href="/events?free=1">{{ t('free') }}</a>
-      <a class="chip chip-lg" href="/events">{{ t('events_title') }}</a>
-      <a class="chip chip-lg" href="/events?state=Selangor">Selangor</a>
-    </div>
-  </div>
-  <div class="hero-right card town-teaser">
-    <h2>{{ t('kids_town') }}</h2>
-    <img class="town-preview" src="/static/game/town/town_preview.png" alt="{{ t('home_town_alt') }}" width="960" height="768">
-    <p class="mascot">{{ t('home_mascot') }}</p>
-    <p><a class="btn" href="/login/child">{{ t('child_login') }}</a></p>
+<section class="home-hero">
+  <p class="label meta-line"><span class="dot"></span>{{ t('home_meta', n=meta_count, m=meta_states) }}</p>
+  <h1>{{ t('home_h1') | safe }}</h1>
+  <p class="tagline">{{ t('tagline') }}</p>
+  <form class="home-search" method="get" action="/events" role="search">
+    <label class="visually-hidden" for="home-q">{{ t('search') }}</label>
+    {{ icon('search', 18) }}
+    <input id="home-q" type="search" name="q" placeholder="{{ t('search') }}">
+    <button type="submit" class="btn">{{ t('search') }}</button>
+  </form>
+</section>
+
+<section>
+  <div class="goal-grid">
+    <a class="card goal-card" href="/events?when=week">
+      <span class="top"><span class="label goal-num">01</span>{{ icon('arrow-up-right', 16) }}</span>
+      <span class="title">{{ t('home_goal1_title') }}</span>
+      <p class="sub">{{ t('home_goal1_sub') }}</p>
+    </a>
+    <a class="card goal-card" href="/events?free=1">
+      <span class="top"><span class="label goal-num">02</span>{{ icon('arrow-up-right', 16) }}</span>
+      <span class="title">{{ t('home_goal2_title') }}</span>
+      <p class="sub">{{ t('home_goal2_sub') }}</p>
+    </a>
+    <a class="card goal-card" href="/events?topic=stem">
+      <span class="top"><span class="label goal-num">03</span>{{ icon('arrow-up-right', 16) }}</span>
+      <span class="title">{{ t('home_goal3_title') }}</span>
+      <p class="sub">{{ t('home_goal3_sub') }}</p>
+    </a>
+    <a class="card goal-card" href="{{ '/child' if user and user.role == 'child' else '/login/child' }}">
+      <span class="top"><span class="label goal-num">04</span>{{ icon('arrow-up-right', 16) }}</span>
+      <span class="title">{{ t('home_goal4_title') }}</span>
+      <p class="sub">{{ t('home_goal4_sub') }}</p>
+    </a>
   </div>
 </section>
 
 {% if upcoming %}
 <section>
-  <h2>{{ t('home_next_title') }}</h2>
+  <p class="label">{{ t('home_next_title') }}</p>
   <div class="grid cols-3">
     {% for e in upcoming %}
-      {{ event_card(e, first_photo[e.id] if first_photo else None, t) }}
+      {{ event_card(e, first_photo[e.id] if first_photo else None, t, lang) }}
     {% endfor %}
   </div>
-  <p><a class="link-btn" href="/events">{{ t('home_see_all') }} ➡</a></p>
+  <p><a class="link-btn" href="/events">{{ t('home_see_all') }} {{ icon('arrow-right', 14) }}</a></p>
 </section>
 {% endif %}
 
 <section>
-  <h2>{{ t('home_how_title') }}</h2>
-  <div class="grid cols-3 how-grid">
-    <div class="how-step card"><span class="how-num">1</span><p>{{ t('home_step1') }}</p></div>
-    <div class="how-step card"><span class="how-num">2</span><p>{{ t('home_step2') }}</p></div>
-    <div class="how-step card"><span class="how-num">3</span><p>{{ t('home_step3') }}</p></div>
+  <div class="card town-card-home">
+    <div>
+      <p class="label">{{ t('kids_town') }}</p>
+      <h2>{{ t('kids_town') }}</h2>
+      <p class="mascot">{{ t('home_mascot') }}</p>
+      <p><a class="btn" href="{{ '/child' if user and user.role == 'child' else '/login/child' }}">{{ t('child_login') }}</a></p>
+    </div>
+    <div>
+      <img class="town-preview" src="/static/game/town/town_preview.png" alt="{{ t('home_town_alt') }}" width="960" height="768">
+    </div>
+  </div>
+</section>
+
+<section>
+  <p class="label">{{ t('home_how_title') }}</p>
+  <div class="goal-grid">
+    <div class="card goal-card">
+      <span class="top"><span class="label goal-num">01</span></span>
+      <p class="sub">{{ t('home_step1') }}</p>
+    </div>
+    <div class="card goal-card">
+      <span class="top"><span class="label goal-num">02</span></span>
+      <p class="sub">{{ t('home_step2') }}</p>
+    </div>
+    <div class="card goal-card">
+      <span class="top"><span class="label goal-num">03</span></span>
+      <p class="sub">{{ t('home_step3') }}</p>
+    </div>
   </div>
 </section>
 {% endblock %}

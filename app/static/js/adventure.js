@@ -1,5 +1,5 @@
-/* Superpower Adventure: 10 two-choice questions, mascot Harimau Hi-Five, optional
-   Web Speech API read-aloud, back button, result posts to /child/adventure/finish. */
+/* Superpower Adventure: 10 two-choice questions, mascot Harimau Hi-Five shows each
+   line, back button, result posts to /child/adventure/finish. */
 (function () {
   var el = document.getElementById('adventure');
   if (!el) return;
@@ -9,7 +9,6 @@
   var en = lang === 'en';
   var q = function (key) {
     var qs = { start: en ? 'Start adventure' : 'Mula pengembaraan',
-      read: en ? 'Read aloud' : 'Baca kuat',
       back: en ? 'Back' : 'Kembali',
       next: en ? 'Next' : 'Seterusnya',
       step: en ? 'Question' : 'Soalan',
@@ -38,17 +37,10 @@
   var $ = function (id) { return document.getElementById(id); };
   var lineEl = $('mascot-line'), progressEl = $('progress'), qBox = $('question-box');
   var aBtn = $('choice-a'), bBtn = $('choice-b'), backBtn = $('back-btn');
-  var startBtn = $('start-btn'), speakBtn = $('speak-btn'), resultBox = $('result-box');
+  var startBtn = $('start-btn'), resultBox = $('result-box');
 
   function say(text) {
     lineEl.textContent = text;
-    if (speakBtn.hidden) return;
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = en ? 'en-MY' : 'ms-MY';
-      window.speechSynthesis.speak(u);
-    }
   }
 
   function showQuestion() {
@@ -86,7 +78,6 @@
     var sp = winner();
     qBox.hidden = true;
     backBtn.hidden = true;
-    speakBtn.hidden = true;
     progressEl.textContent = '';
     resultBox.hidden = false;
     $('result-name').textContent = '🏅 ' + NAMES[sp];
@@ -105,18 +96,13 @@
     resultBox.hidden = true;
     backBtn.hidden = true;
     startBtn.hidden = false;
-    speakBtn.hidden = false;
     progressEl.textContent = '';
     say(en ? data.intro_en : data.intro_ms);
   }
 
   startBtn.addEventListener('click', function () {
     startBtn.hidden = true;
-    speakBtn.hidden = false;
     showQuestion();
-  });
-  speakBtn.addEventListener('click', function () {
-    if ('speechSynthesis' in window) say(lineEl.textContent);
   });
   aBtn.addEventListener('click', function () { choose(aBtn.dataset.sp); });
   bBtn.addEventListener('click', function () { choose(bBtn.dataset.sp); });
@@ -133,7 +119,6 @@
     qBox.hidden = true;
     startBtn.hidden = true;
     backBtn.hidden = true;
-    speakBtn.hidden = false;
     resultBox.hidden = false;
     $('result-name').textContent = '🏅 ' + NAMES[saved];
     $('result-desc').textContent = DESCS[saved];

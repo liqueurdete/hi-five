@@ -12,7 +12,6 @@
   </div>
   <div id="quiz-area">
     <button id="start-btn" class="btn big">{{ t('start_adventure') }}</button>
-    <button id="speak-btn" class="btn" hidden>🔊 {{ t('read_aloud') }}</button>
     <p id="progress"></p>
     <div id="question-box" hidden>
       <p id="question-text" class="question-text"></p>
@@ -31,5 +30,5 @@
   </div>
 </div>
 <script id="adventure-data" type="application/json">{{ adventure | tojson }}</script>
-<script src="/static/js/adventure.js" defer></script>
+<script src="/static/js/adventure.js?v={{ adventure_js_v }}" defer></script>
 {% endblock %}

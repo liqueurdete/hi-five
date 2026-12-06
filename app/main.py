@@ -14,7 +14,7 @@ logger = logging.getLogger("hifive")
 
 from .auth import (COOKIE, create_session, destroy_session, hash_secret,
                    register_login_attempt, serializer, verify_secret)
-from .db import Feedback, GameQuestion, Photo, SessionLocal, User, get_db, init_db, load_states
+from .db import Event, Feedback, GameQuestion, Photo, SessionLocal, User, get_db, init_db, load_states
 from .guards import require_admin, require_child, require_organiser, require_parent
 from .i18n import LANG_COOKIE, lang_for, translator
 from .routes import admin as admin_routes
@@ -40,8 +40,9 @@ if os.environ.get("SEED_ON_START", "1") == "1":
         else:
             # Existing DB (users present): sync only the game questions —
             # update matched rows, insert missing, delete stale. No other table is touched.
-            from .seed import add_game_questions
+            from .seed import add_game_questions, sync_demo_photos
             add_game_questions(_db)
+            sync_demo_photos(_db)
 
 CONSENT_VERSION = "v1.0-2026-12"
 
@@ -60,8 +61,14 @@ def set_lang(code: str):
 
 
 @app.get("/")
-def home(request: Request):
-    return render(request, "home.html", {})
+def home(request: Request, db: Session = Depends(get_db)):
+    from .routes.events import first_photos
+    now = datetime.now(timezone.utc)
+    upcoming = db.scalars(
+        select(Event).where(Event.status == "published", Event.start_at >= now)
+        .order_by(Event.start_at).limit(3)).all()
+    first_photo = first_photos(db, [e.id for e in upcoming])
+    return render(request, "home.html", {"upcoming": upcoming, "first_photo": first_photo})
 
 
 @app.get("/privacy")

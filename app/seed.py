@@ -12,31 +12,110 @@ from .db import (Award, Event, Feedback, GameQuestion, KeywordFilter, Letter, MY
 from .auth import hash_secret
 
 TOPIC_META = {
-    "stem": ("🔬", (70, 130, 220)),
-    "coding": ("💻", (40, 100, 60)),
-    "sports": ("⚽", (200, 60, 60)),
-    "arts": ("🎨", (210, 140, 30)),
-    "reading": ("📚", (120, 70, 160)),
-    "other": ("🌟", (60, 60, 90)),
+    "stem": (70, 130, 220),
+    "coding": (40, 100, 60),
+    "sports": (200, 60, 60),
+    "arts": (210, 140, 30),
+    "reading": (120, 70, 160),
+    "other": (60, 60, 90),
 }
 
 
-def make_event_image(topic: str, title: str) -> bytes:
-    emoji, color = TOPIC_META.get(topic, TOPIC_META["other"])
-    img = Image.new("RGB", (1200, 800), color)
+def _mix(color, other, ratio):
+    return tuple(round(c * ratio + o * (1 - ratio)) for c, o in zip(color, other))
+
+
+def _thick_line(d, x1, y1, x2, y2, color, width):
+    d.line([(x1, y1), (x2, y2)], fill=color, width=width)
+    r = width // 2
+    for x, y in ((x1, y1), (x2, y2)):
+        d.ellipse([x - r, y - r, x + r, y + r], fill=color)
+
+
+def make_event_image(topic: str) -> bytes:
+    """Deterministic 1200x800 demo photo: pastel background, diagonal stripes,
+    one big geometric topic icon. No text, no emoji."""
+    color = TOPIC_META.get(topic, TOPIC_META["other"])
+    pastel = _mix(color, (255, 255, 255), 0.25)   # topic at ~25% strength
+    stripe = _mix(color, pastel, 0.12)            # only slightly darker than the pastel
+    img = Image.new("RGB", (1200, 800), pastel)
     d = ImageDraw.Draw(img)
-    for i in range(0, 1200, 80):
-        d.line([(i, 0), (i - 200, 800)], fill=tuple(min(c + 18, 255) for c in color), width=3)
-    d.rectangle([60, 60, 1140, 740], outline="white", width=10)
-    try:
-        d.text((600, 320), emoji, fill="white", anchor="mm", font_size=280)
-    except TypeError:
-        d.rectangle([520, 200, 680, 440], fill="white")
-    d.text((600, 600), title[:34], fill="white", anchor="mm", font_size=64)
-    d.text((600, 680), "DEMO", fill="white", anchor="mm", font_size=40)
+    for i in range(-800, 1200, 90):
+        d.line([(i, 0), (i + 800, 800)], fill=stripe, width=28)
+    ink = color
+    cx, cy = 600, 400
+    icon_layer = Image.new("RGBA", (1200, 800), (0, 0, 0, 0))
+    d = ImageDraw.Draw(icon_layer)
+    d.ellipse([cx - 300, cy - 300, cx + 300, cy + 300], fill=(255, 255, 255, 255))
+    if topic == "stem":
+        # flask: triangle body + rectangle neck + rim + 2 bubbles above the opening
+        d.polygon([(cx - 190, cy + 220), (cx + 190, cy + 220), (cx, cy - 60)], fill=ink)
+        d.rectangle([cx - 45, cy - 210, cx + 45, cy - 50], fill=ink)
+        d.rectangle([cx - 60, cy - 240, cx + 60, cy - 210], fill=ink)
+        d.ellipse([cx - 45, cy - 330, cx + 45, cy - 250], fill=ink)
+        d.ellipse([cx - 35, cy - 390, cx + 35, cy - 320], fill=ink)
+    elif topic == "coding":
+        # "< / >" from thick lines
+        y = 120
+        _thick_line(d, cx - 280, cy - y, cx - 460, cy, ink, 44)
+        _thick_line(d, cx - 460, cy, cx - 280, cy + y, ink, 44)
+        _thick_line(d, cx + 280, cy - y, cx + 460, cy, ink, 44)
+        _thick_line(d, cx + 460, cy, cx + 280, cy + y, ink, 44)
+        _thick_line(d, cx - 40, cy - 150, cx + 40, cy + 150, ink, 44)
+    elif topic == "sports":
+        # ball: circle + 2 seam arcs kept inside the ball
+        d.ellipse([cx - 230, cy - 230, cx + 230, cy + 230], fill=ink)
+        d.arc([cx - 230, cy - 330, cx + 230, cy + 130], 30, 150, fill=pastel, width=20)
+        d.arc([cx - 230, cy - 130, cx + 230, cy + 330], 210, 330, fill=pastel, width=20)
+    elif topic == "arts":
+        # palette: full ellipse + thumb hole + 4 bright paint dots
+        d.ellipse([cx - 230, cy - 230, cx + 230, cy + 230], fill=ink)
+        d.ellipse([cx + 110 - 45, cy + 110 - 45, cx + 110 + 45, cy + 110 + 45],
+                  fill=(255, 255, 255))
+        for dx, dy, c in ((-110, -80, (220, 50, 50)), (0, -140, (50, 90, 220)),
+                          (110, -60, (50, 170, 70)), (-60, 60, (240, 200, 40))):
+            d.ellipse([cx + dx - 38, cy + dy - 38, cx + dx + 38, cy + dy + 38], fill=c)
+    elif topic == "reading":
+        # open book: 2 quadrilaterals + spine line
+        d.polygon([(cx, cy - 130), (cx - 240, cy - 190), (cx - 240, cy + 130), (cx, cy + 190)], fill=ink)
+        d.polygon([(cx, cy - 130), (cx + 240, cy - 190), (cx + 240, cy + 130), (cx, cy + 190)], fill=ink)
+        d.line([(cx, cy - 130), (cx, cy + 190)], fill=pastel, width=16)
+    else:
+        # 5-point star
+        import math
+        pts = []
+        for i in range(10):
+            r = 240 if i % 2 == 0 else 100
+            a = math.radians(-90 + i * 36)
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+        d.polygon(pts, fill=ink)
+    icon_layer = icon_layer.resize((840, 560), Image.LANCZOS)
+    img.paste(icon_layer, ((1200 - 840) // 2, (800 - 560) // 2), icon_layer)
     buf = io.BytesIO()
     img.save(buf, "JPEG", quality=80)
     return buf.getvalue()
+
+
+def sync_demo_photos(db) -> int:
+    """Refresh the generated placeholder photos of demo events (organiser email at
+    @demo.my + '(fictional demo data)' in the description). Only photos whose bytes
+    differ are updated; touches no other table. Returns the number updated."""
+    updated = 0
+    events = db.scalars(select(Event)).all()
+    for ev in events:
+        org = db.get(User, ev.organiser_id)
+        if not org or not (org.email or "").endswith("@demo.my"):
+            continue
+        if "(fictional demo data)" not in (ev.description or ""):
+            continue
+        data = make_event_image(ev.topic)
+        for photo in db.scalars(select(Photo).where(Photo.event_id == ev.id)).all():
+            if photo.data != data:
+                photo.data = data
+                updated += 1
+    if updated:
+        db.commit()
+    return updated
 
 
 def run():
@@ -117,7 +196,7 @@ def run():
         db.add(ev)
         db.commit()
         events.append(ev)
-        db.add(Photo(event_id=ev.id, data=make_event_image(topic, title), mime="image/jpeg"))
+        db.add(Photo(event_id=ev.id, data=make_event_image(topic), mime="image/jpeg"))
     db.commit()
 
     db.add(Request(child_id=kids[0].id, event_id=events[0].id))

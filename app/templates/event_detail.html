@@ -2,8 +2,15 @@
 {% block title %}{{ event.title }} — {{ t('site_name') }}{% endblock %}
 {% block content %}
 <div class="stack">
-<article class="card">
-  {% if photos %}<img class="event-photo" src="/photo/{{ photos[0].id }}" alt="{{ event.title }}" width="320" style="width:100%;border-radius:var(--radius);object-fit:cover;max-height:360px">{% endif %}
+<article class="card detail-layout">
+  <div class="detail-media">
+    {% if photos %}
+    <img class="event-photo" src="/photo/{{ photos[0].id }}" alt="{{ event.title }}" width="480">
+    {% else %}
+    <div class="event-photo ph ph-{{ event.topic }}"><span>{{ t('topic_' ~ event.topic) }}</span></div>
+    {% endif %}
+  </div>
+  <div class="detail-text">
   <h1>{{ event.title }}</h1>
   <p class="demo-tag">{{ t('demo_label') }}</p>
   <div class="row">
@@ -29,6 +36,7 @@
   {% elif not user %}
     <p><a class="chip chip-lg" href="/login/child">{{ t('child_login_prompt') }}</a></p>
   {% endif %}
+  </div>
 </article>
 
 {% if photos|length > 1 %}

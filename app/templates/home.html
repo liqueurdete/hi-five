@@ -1,28 +1,48 @@
 {% extends "base.html" %}
+{% from "_event_card.html" import event_card %}
 {% block content %}
-<section class="hero card">
-  <h1>🐯 {{ t('site_name') }}</h1>
-  <p class="tagline">{{ t('tagline') }}</p>
-  <p>{{ t('home_intro') }}</p>
-  <form class="search-bar" method="get" action="/events" role="search">
-    <label class="visually-hidden" for="home-q">{{ t('search') }}</label>
-    <input id="home-q" type="search" name="q" placeholder="{{ t('search') }}">
-    <button type="submit" class="btn">🔍 {{ t('search') }}</button>
-  </form>
-  <div class="row">
-    <a class="chip chip-lg chip-accent" href="/events?free=1">{{ t('free') }}</a>
-    <a class="chip chip-lg" href="/events">{{ t('events_title') }}</a>
-    <a class="chip chip-lg" href="/events?state=Selangor">Selangor</a>
-    <a class="btn" href="/login">{{ t('log_in') }}</a>
+<section class="hero card home-hero">
+  <div class="hero-left">
+    <h1>{{ t('site_name') }}</h1>
+    <p class="tagline">{{ t('tagline') }}</p>
+    <p>{{ t('home_intro') }}</p>
+    <form class="search-bar" method="get" action="/events" role="search">
+      <label class="visually-hidden" for="home-q">{{ t('search') }}</label>
+      <input id="home-q" type="search" name="q" placeholder="{{ t('search') }}">
+      <button type="submit" class="btn">🔍 {{ t('search') }}</button>
+    </form>
+    <div class="row">
+      <a class="chip chip-lg chip-accent" href="/events?free=1">{{ t('free') }}</a>
+      <a class="chip chip-lg" href="/events">{{ t('events_title') }}</a>
+      <a class="chip chip-lg" href="/events?state=Selangor">Selangor</a>
+    </div>
+  </div>
+  <div class="hero-right card town-teaser">
+    <h2>{{ t('kids_town') }}</h2>
+    <img class="town-preview" src="/static/game/town/town_preview.png" alt="{{ t('home_town_alt') }}" width="960" height="768">
+    <p class="mascot">{{ t('home_mascot') }}</p>
+    <p><a class="btn" href="/login/child">{{ t('child_login') }}</a></p>
   </div>
 </section>
-<svg class="wave" viewBox="0 0 1440 60" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-  <path d="M0,32 C240,64 480,0 720,16 C960,32 1200,64 1440,32 L1440,60 L0,60 Z" fill="var(--surface)"></path>
-</svg>
-<section class="town-teaser card stack align-center">
-  <h2>{{ t('kids_town') }}</h2>
-  <p class="decor">🧭 🔬 📚 ⚽ 🎪 🎮 🏡 📮</p>
-  <p class="mascot">{{ t('home_mascot') }}</p>
-  <p><a class="btn-outline btn" href="/login/child">{{ t('child_login') }}</a></p>
+
+{% if upcoming %}
+<section>
+  <h2>{{ t('home_next_title') }}</h2>
+  <div class="grid cols-3">
+    {% for e in upcoming %}
+      {{ event_card(e, first_photo[e.id] if first_photo else None, t) }}
+    {% endfor %}
+  </div>
+  <p><a class="link-btn" href="/events">{{ t('home_see_all') }} ➡</a></p>
+</section>
+{% endif %}
+
+<section>
+  <h2>{{ t('home_how_title') }}</h2>
+  <div class="grid cols-3 how-grid">
+    <div class="how-step card"><span class="how-num">1</span><p>{{ t('home_step1') }}</p></div>
+    <div class="how-step card"><span class="how-num">2</span><p>{{ t('home_step2') }}</p></div>
+    <div class="how-step card"><span class="how-num">3</span><p>{{ t('home_step3') }}</p></div>
+  </div>
 </section>
 {% endblock %}

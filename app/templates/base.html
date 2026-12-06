@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ t('site_name') }}{% endblock %}</title>
-<link rel="stylesheet" href="/static/css/style.css">
+<link rel="stylesheet" href="/static/css/style.css?v={{ css_v }}">
 </head>
 <body class="{% block bodyclass %}{% endblock %}">
 <header class="site-header">
   <div class="container">
-    <a href="/" class="brand">🐯 {{ t('site_name') }}</a>
+    <a href="/" class="brand"><span class="brand-face">🐯</span><span class="brand-long">{{ t('site_name') }}</span><span class="brand-short">Hi-Five</span></a>
     <nav>
       {% if user %}
         <a href="/{{ user.role }}">{{ t('dashboard') }}</a>
@@ -21,7 +21,7 @@
         <a href="/login" class="btn">{{ t('log_in') }}</a>
         <a href="/signup/parent">{{ t('sign_up') }}</a>
       {% endif %}
-      <a class="lang" href="/lang/{{ 'ms' if lang == 'en' else 'en' }}">{{ t('lang_toggle') }}</a>
+      <a class="lang" href="/lang/{{ 'ms' if lang == 'en' else 'en' }}" aria-label="{{ 'Bahasa Melayu' if lang == 'en' else 'English' }}"><strong>{{ 'EN' if lang == 'en' else 'BM' }}</strong> | {{ 'BM' if lang == 'en' else 'EN' }}</a>
     </nav>
   </div>
 </header>

@@ -92,8 +92,7 @@ free only, date, age band), event detail with photos, map view, `/privacy`, `/te
 
 **Child:** login with nickname + PIN → pixel town (canvas, tile grid ~20×14, arrow keys/WASD to
 walk, Enter at a door to open that page; also a clickable building list for touch/accessibility).
-- Superpower Adventure: 10 two-choice questions (RIASEC-style), mascot speaks each line (Web Speech
-  API, optional), back button, reveals one of 6 superpowers: Builder, Explorer, Creator, Helper,
+- Superpower Adventure: 10 two-choice questions (RIASEC-style), mascot shows each line, back button, reveals one of 6 superpowers: Builder, Explorer, Creator, Helper,
   Leader, Organiser. Saved on the child.
 - For You: the same search tools as public, plus "match my superpower" filter. No AI recommendations.
 - Ask my parent: on an event → creates Request → parent sees it.

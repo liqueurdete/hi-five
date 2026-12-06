@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_event_card.html" import event_card %}
 {% block title %}{{ t('events_title') }} — {{ t('site_name') }}{% endblock %}
 {% block content %}
 <h1>{{ t('events_title') }}</h1>
@@ -58,20 +59,7 @@
 
 <div class="grid cols-3" style="margin-top:var(--gap)">
 {% for e in events %}
-  <article class="event-card card">
-    {% if first_photo[e.id] %}<img class="event-photo" src="/photo/{{ first_photo[e.id] }}" alt="{{ e.title }}" loading="lazy" width="320" height="213">{% endif %}
-    <div class="event-body">
-      <a href="/events/{{ e.id }}"><strong>{{ e.title }}</strong></a>
-      <p class="meta">{{ e.start_at | dmy }} {{ e.start_at | hm }} · {{ e.state }}</p>
-      <div class="row">
-        <span class="chip chip-primary">{{ t('topic_' ~ e.topic) }}</span>
-        <span class="chip">{{ t('age_' ~ e.age_band | replace('-', '_')) }}</span>
-        {% if e.price_rm == 0 %}<span class="chip chip-accent">{{ t('free') }}</span>
-        {% else %}<span class="chip chip-primary">RM{{ e.price_rm }}</span>{% endif %}
-        {% if e.mode == 'online' %}<span class="chip chip-accent">💻 {{ t('online') }}</span>{% endif %}
-      </div>
-    </div>
-  </article>
+  {{ event_card(e, first_photo[e.id] if first_photo else None, t) }}
 {% else %}
   <p>{{ t('no_results') }}</p>
 {% endfor %}

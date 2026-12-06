@@ -1,4 +1,5 @@
 """Shared template rendering + current_user helper (used by main and all routers)."""
+import os
 from datetime import timezone
 
 from fastapi import Depends, Request
@@ -22,6 +23,8 @@ def _utc(dt):
 
 
 templates = Jinja2Templates(directory="app/templates")
+templates.env.globals["css_v"] = int(os.path.getmtime("app/static/css/style.css"))
+templates.env.globals["adventure_js_v"] = int(os.path.getmtime("app/static/js/adventure.js"))
 templates.env.filters["dmy"] = lambda dt: _utc(dt).astimezone(MYT).strftime("%d/%m/%Y") if dt else ""
 templates.env.filters["hm"] = lambda dt: _utc(dt).astimezone(MYT).strftime("%H:%M") if dt else ""
 

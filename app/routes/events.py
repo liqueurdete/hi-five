@@ -48,6 +48,17 @@ def search_events(db: Session, q: str = "", topic: str = "", state: str = "",
     return db.scalars(stmt.order_by(Event.start_at)).all()
 
 
+def first_photos(db: Session, event_ids) -> dict:
+    """Map event_id -> the id of its first photo, in one query."""
+    out = {}
+    event_ids = list(event_ids)
+    if event_ids:
+        for pid, eid in db.execute(select(Photo.id, Photo.event_id)
+                                   .where(Photo.event_id.in_(event_ids))).all():
+            out.setdefault(eid, pid)
+    return out
+
+
 def event_photos(db: Session, event_id: int):
     return db.scalars(select(Photo).where(Photo.event_id == event_id)).all()
 
@@ -76,10 +87,7 @@ def events(request: Request, db: Session = Depends(get_db), q: str = "", topic: 
     if mine == "1" and user and user.role == "child" and user.superpower:
         topics = superpower_topics(user.superpower)
         results = [e for e in results if e.topic in topics] if topics else results
-    first_photo = {}
-    for pid, eid in db.execute(select(Photo.id, Photo.event_id)
-                               .where(Photo.event_id.in_([e.id for e in results]))).all():
-        first_photo.setdefault(eid, pid)
+    first_photo = first_photos(db, [e.id for e in results])
     return render(request, "events.html", {
         "events": results, "first_photo": first_photo, "states": load_states(),
         "topics": TOPICS, "age_bands": AGE_BANDS,

@@ -7,7 +7,7 @@
   {% if error %}<p class="error">{{ t(error) }}</p>{% endif %}
   <section class="card" style="margin-bottom:var(--gap)">
     <p class="label">{{ t('requests_waiting') }}</p>
-    {% if pending_requests %}<p>{{ t('results_count', n=pending_requests) }}</p>{% endif %}
+    {% if pending_requests %}<p>{{ t('requests_waiting_count', n=pending_requests) }}</p>{% endif %}
     <div class="stack">
     {% for req, child, event in pending_rows[:3] %}
       <div class="req-row">

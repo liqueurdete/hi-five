@@ -66,10 +66,10 @@ class _SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
 _OPENER = urllib.request.build_opener(_SafeRedirectHandler)
 
 
-def _open(url: str, max_bytes: int):
-    """GET with our UA via the safe opener; returns the open response.
-    The caller must close it. Raises urllib.error.HTTPError on 4xx/5xx."""
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
+def _open(url: str, max_bytes: int, headers: dict | None = None):
+    """GET with our UA (plus any extra headers) via the safe opener; returns the
+    open response. The caller must close it. Raises urllib.error.HTTPError on 4xx/5xx."""
+    req = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
     return _OPENER.open(req, timeout=TIMEOUT)
 
 
@@ -199,7 +199,7 @@ def _from_eventbrite(url: str) -> dict:
         raise ImportError_("import_error_no_eb_token")
     api = f"https://www.eventbriteapi.com/v3/events/{m.group(1)}/?expand=venue,ticket_availability"
     try:
-        with _open(api, MAX_BYTES) as resp:
+        with _open(api, MAX_BYTES, headers={"Authorization": f"Bearer {token}"}) as resp:
             data = json.loads(resp.read(MAX_BYTES + 1).decode("utf-8"))
     except ImportError_:
         raise
@@ -327,6 +327,8 @@ def fetch_event(url: str) -> dict:
         d = _from_html(url, text)
     if d["start_at"] is None and "import_warn_no_data" not in d["warnings"]:
         d["warnings"].append("import_warn_no_dates")
+    if d["start_at"] is not None and d["start_at"] < datetime.now(MYT):
+        d["warnings"].append("import_warn_past")
     _fill_state_centre(d)
     d["start_at"] = d["start_at"].astimezone(MYT) if d["start_at"] else None
     d["end_at"] = d["end_at"].astimezone(MYT) if d["end_at"] else None

@@ -9,7 +9,7 @@
   <div class="card req-row">
     <div class="who">
       <strong>{{ child.nickname }}</strong> → <a href="/events/{{ event.id }}">{{ event.title }}</a><br>
-      <small>{{ event.start_at | nicedate(lang) }} · {% if event.price_rm == 0 %}{{ t('free') }}{% else %}RM{{ event.price_rm }}{% endif %}</small>
+      <small>{{ event.start_at | nicedate(lang) }} · {% if event.price_rm == 0 %}{{ t('free') }}{% else %}RM{{ event.price_rm }}{% endif %}{% if req.status == 'approved' and event.source_url %} · <a href="{{ event.source_url }}" target="_blank" rel="noopener noreferrer nofollow">{{ event.source_name or t('source_label') }} {{ icon('arrow-up-right', 12) }}</a>{% endif %}</small>
     </div>
     <div class="row" style="gap:8px">
       <span class="chip {{ 'chip-primary' if req.status == 'approved' else ('chip-danger' if req.status == 'declined' else 'chip-accent') }}">{{ t('request_status_' ~ req.status) }}</span>

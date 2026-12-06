@@ -20,6 +20,7 @@
     {% if e.price_rm == 0 %}<span class="chip chip-accent">{{ t('free') }}</span>
     {% else %}<span class="chip chip-primary">RM{{ e.price_rm }}</span>{% endif %}
     {% if e.mode == 'online' %}<span class="chip chip-primary">{{ t('online') }}</span>{% endif %}
+    {% if e.source_url %}<span class="chip real-chip">{{ t('real_event') }}</span>{% endif %}
   </div>
   <div class="card-foot">
     <a class="btn" href="/events/{{ e.id }}">{{ t('view') }} {{ icon('arrow-up-right', 14) }}</a>

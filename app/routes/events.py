@@ -150,9 +150,11 @@ def event_detail(request: Request, event_id: int, db: Session = Depends(get_db))
                                                 Req.status == "approved")).all() if child_ids else []
         can_review = bool(approved) and not db.scalar(
             select(Review).where(Review.event_id == event.id, Review.parent_id == user.id))
+    organiser = db.get(User, event.organiser_id)
+    is_demo = bool(organiser and organiser.email and organiser.email.lower().endswith("@demo.my"))
     return render(request, "event_detail.html", {
         "event": event, "photos": photos, "reviews": reviews, "req": req,
-        "can_review": can_review, "states": load_states()})
+        "can_review": can_review, "is_demo": is_demo, "states": load_states()})
 
 
 @router.get("/photo/{photo_id}")

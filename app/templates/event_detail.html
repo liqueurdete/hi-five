@@ -12,7 +12,7 @@
     {% endif %}
   </div>
   <div class="detail-text">
-  <p class="label">{{ t('topic_' ~ event.topic) }} · {{ t('demo_label') }}</p>
+  <p class="label">{{ t('topic_' ~ event.topic) }}{% if is_demo %} · {{ t('demo_label') }}{% endif %}</p>
   <h1>{{ event.title }}</h1>
   <div class="chips row" style="gap:6px;margin-bottom:12px">
     <span class="chip">{{ t('age_' ~ event.age_band | replace('-', '_')) }}</span>
@@ -25,6 +25,13 @@
     <p>{{ icon('calendar', 16) }}<span>{{ event.start_at | nicedate(lang) }} – {{ event.end_at | nicedate(lang) }} (MYT)</span></p>
     <p>{{ icon('map-pin', 16) }}<span>{{ event.venue_name }}{% if event.district %}, {{ event.district }}{% endif %}, {{ event.state }}</span></p>
   </div>
+  {% if event.source_url %}
+  <p class="source-row">
+    <span class="label">{{ t('source_label') }}</span>
+    <a class="source-link" href="{{ event.source_url }}" target="_blank" rel="noopener noreferrer nofollow">{{ event.source_name or event.source_url }} {{ icon('arrow-up-right', 12) }}</a>
+  </p>
+  <p class="source-note">{{ t('source_note') }}</p>
+  {% endif %}
   <p>{{ event.description }}</p>
 
   {% if user and user.role == 'child' %}

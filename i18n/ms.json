@@ -279,5 +279,8 @@
   "import_error_bad_datetime": "Sila semak tarikh dan masa mula dan tamat.",
   "import_error_end_before_start": "Masa tamat mesti selepas masa mula.",
   "import_error_duplicate": "Acara dari pautan ini sudah wujud.",
-  "import_saved_ok": "Acara diterbitkan."
+  "import_saved_ok": "Acara diterbitkan.",
+  "source_label": "SUMBER",
+  "source_note": "Disenaraikan oleh Hi-Five daripada halaman awam. Sahkan butiran dan tempah dengan penganjur.",
+  "real_event": "Acara sebenar"
 }

@@ -279,5 +279,8 @@
   "import_error_bad_datetime": "Please check the start and end date and time.",
   "import_error_end_before_start": "The end must be after the start.",
   "import_error_duplicate": "An event from this link already exists.",
-  "import_saved_ok": "Event published."
+  "import_saved_ok": "Event published.",
+  "source_label": "SOURCE",
+  "source_note": "Listed by Hi-Five from a public page. Confirm details and book with the organiser.",
+  "real_event": "Real event"
 }

@@ -81,29 +81,21 @@ def _run_state(db, user) -> dict:
             "path": r["path"], "final": r["step"] >= STEPS_PER_RUN}
 
 
-@router.get("/child/game")
-def game(request: Request, user: User = Depends(require_child), db=Depends(get_db)):
-    r = _runs.get(user.id)
-    q = db.get(GameQuestion, r["q"]) if r and r.get("q") else None
-    return render(request, "kid_game.html", {
-        "state": _run_state(db, user), "q": q, "leaderboard": _leaderboard(db),
-        "max_steps": STEPS_PER_RUN})
+def _wants_json(request: Request) -> bool:
+    return "application/json" in request.headers.get("accept", "")
 
 
-@router.post("/child/game/start")
-def game_start(request: Request, user: User = Depends(require_child), db=Depends(get_db)):
+def _apply_start(user: User) -> None:
     _runs[user.id] = {"step": 0, "gems": 0, "last": None, "q": None, "path": [], "done": None}
-    return RedirectResponse("/child/game", status_code=303)
 
 
-@router.post("/child/game/door")
-def game_door(request: Request, door: str = Form(...),
-              user: User = Depends(require_child), db=Depends(get_db)):
+def _apply_door(db, user: User, door: str):
+    """Shared door logic for the form and JSON routes. Returns outcome or None."""
     if door not in ("left", "right"):
         raise HTTPException(status_code=403)
     r = _runs.get(user.id)
     if not r or r.get("q") or r.get("done") or r["step"] >= STEPS_PER_RUN:
-        return RedirectResponse("/child/game", status_code=303)
+        return None
     roll = random.random()
     if roll < GEM_CHANCE:
         r["last"] = "gem"
@@ -128,15 +120,14 @@ def game_door(request: Request, door: str = Form(...),
         r["step"] += 1
         if r["step"] >= STEPS_PER_RUN:
             r["done"] = "finished"
-    return RedirectResponse("/child/game", status_code=303)
+    return r["last"]
 
 
-@router.post("/child/game/answer")
-def game_answer(request: Request, choice: str = Form(...),
-                user: User = Depends(require_child), db=Depends(get_db)):
+def _apply_answer(db, user: User, choice: str):
+    """Shared answer logic for the form and JSON routes. Returns outcome or None."""
     r = _runs.get(user.id)
     if not r or not r.get("q") or r.get("done"):
-        return RedirectResponse("/child/game", status_code=303)
+        return None
     q = db.get(GameQuestion, r["q"])
     r["q"] = None
     if q and choice == q.answer:
@@ -147,12 +138,98 @@ def game_answer(request: Request, choice: str = Form(...),
     else:
         r["last"] = "wrong"
         r["done"] = "wrong"
-        return RedirectResponse("/child/game", status_code=303)
+        return "wrong"
     r["path"].append("gem")
     r["step"] += 1
     if r["step"] >= STEPS_PER_RUN:
         r["done"] = "finished"
+    return r["last"]
+
+
+def _rank(db, user: User) -> int:
+    better = db.scalar(select(func.count(User.id)).where(
+        User.role == "child", User.gems > user.gems)) or 0
+    return better + 1
+
+
+def _json_state(db, user: User, lang: str, outcome=None) -> dict:
+    """Cheat-proof run snapshot for the pixel UI: no ids, no answers."""
+    r = _runs.get(user.id)
+    question = None
+    step, gems, path, active = 0, 0, [], False
+    if r:
+        step, gems, path = r["step"], r["gems"], r["path"]
+        active = not r.get("done") and r["step"] < STEPS_PER_RUN
+        if r.get("q"):
+            q = db.get(GameQuestion, r["q"])
+            if q:
+                question = {"text": q.text_en if lang == "en" else q.text_ms,
+                            "a": q.choice_a_en if lang == "en" else q.choice_a_ms,
+                            "b": q.choice_b_en if lang == "en" else q.choice_b_ms}
+        if outcome is None and r.get("done"):
+            outcome = r["done"]
+    leaders = [{"nickname": c.nickname, "gems": c.gems, "you": c.id == user.id}
+               for c in _leaderboard(db) if c.gems > 0]
+    return {"active": active, "step": step, "max_steps": STEPS_PER_RUN, "gems": gems,
+            "outcome": outcome, "path": path, "question": question,
+            "total_gems": user.gems, "rank": _rank(db, user), "leaderboard": leaders}
+
+
+@router.get("/child/game")
+def game(request: Request, user: User = Depends(require_child), db=Depends(get_db)):
+    lang = lang_for(request)
+    r = _runs.get(user.id)
+    q = db.get(GameQuestion, r["q"]) if r and r.get("q") else None
+    js_v = int(os.path.getmtime(os.path.join(
+        os.path.dirname(__file__), "..", "static", "js", "game.js")))
+    return render(request, "kid_game.html", {
+        "state": _run_state(db, user), "q": q,
+        "leaderboard": [c for c in _leaderboard(db) if c.gems > 0],
+        "max_steps": STEPS_PER_RUN, "game_i18n": _game_i18n(lang), "game_js_v": js_v})
+
+
+@router.get("/child/game/state")
+def game_state(request: Request, user: User = Depends(require_child), db=Depends(get_db)):
+    return _json_state(db, user, lang_for(request))
+
+
+@router.post("/child/game/start")
+def game_start(request: Request, user: User = Depends(require_child), db=Depends(get_db)):
+    _apply_start(user)
+    if _wants_json(request):
+        return _json_state(db, user, lang_for(request))
     return RedirectResponse("/child/game", status_code=303)
+
+
+@router.post("/child/game/door")
+def game_door(request: Request, door: str = Form(...),
+              user: User = Depends(require_child), db=Depends(get_db)):
+    outcome = _apply_door(db, user, door)
+    if _wants_json(request):
+        return _json_state(db, user, lang_for(request), outcome=outcome)
+    return RedirectResponse("/child/game", status_code=303)
+
+
+@router.post("/child/game/answer")
+def game_answer(request: Request, choice: str = Form(...),
+                user: User = Depends(require_child), db=Depends(get_db)):
+    outcome = _apply_answer(db, user, choice)
+    if _wants_json(request):
+        return _json_state(db, user, lang_for(request), outcome=outcome)
+    return RedirectResponse("/child/game", status_code=303)
+
+
+GAME_I18N_KEYS = ["choose_door", "your_gems", "step", "found_gem", "found_question",
+                  "answered_right", "answered_wrong", "found_bomb", "run_finished",
+                  "made_it_all", "your_rank", "play_again", "start_adventure",
+                  "choose_hero", "mute", "unmute", "be_first_explorer", "run_over"]
+
+
+def _game_i18n(lang: str) -> str:
+    from ..i18n import LOCALES
+    table = LOCALES.get(lang, LOCALES["en"])
+    data = {k: table.get(k) or LOCALES["en"][k] for k in GAME_I18N_KEYS}
+    return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
 
 
 # --- My Home ---

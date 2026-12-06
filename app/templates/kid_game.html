@@ -6,46 +6,83 @@
 <h1>🎮 {{ t('game_title') }}</h1>
 <p>{{ t('game_intro') }}</p>
 
-{% if q %}
-  <p class="mascot">{{ t('found_question') }}</p>
-  <div class="game-card">
-    <p class="question-text">{{ q.text_en if lang == 'en' else q.text_ms }}</p>
-    <form method="post" action="/child/game/answer" class="choice-row">
-      <button name="choice" value="a" class="btn choice">{{ q.choice_a_en if lang == 'en' else q.choice_a_ms }}</button>
-      <button name="choice" value="b" class="btn choice">{{ q.choice_b_en if lang == 'en' else q.choice_b_ms }}</button>
+<noscript>
+  {% if q %}
+    <p class="mascot">{{ t('found_question') }}</p>
+    <div class="game-card">
+      <p class="question-text">{{ q.text_en if lang == 'en' else q.text_ms }}</p>
+      <form method="post" action="/child/game/answer" class="choice-row">
+        <button name="choice" value="a" class="btn choice">{{ q.choice_a_en if lang == 'en' else q.choice_a_ms }}</button>
+        <button name="choice" value="b" class="btn choice">{{ q.choice_b_en if lang == 'en' else q.choice_b_ms }}</button>
+      </form>
+    </div>
+  {% elif state.active %}
+    <div class="game-card">
+      <p>💎 {{ t('your_gems') }}: <strong>{{ state.gems }}</strong> ·
+         {{ t('step') }} {{ state.step + 1 }}/{{ max_steps }}</p>
+      <form method="post" action="/child/game/door" class="choice-row">
+        <button name="door" value="left" class="btn choice">{{ t('left_door') }}</button>
+        <button name="door" value="right" class="btn choice">{{ t('right_door') }}</button>
+      </form>
+    </div>
+  {% else %}
+    {% if state.last == 'bomb' %}<p class="mascot">{{ t('found_bomb') }}</p>
+    {% elif state.last == 'wrong' %}<p class="mascot">{{ t('answered_wrong') }}</p>
+    {% elif state.step %} <p class="mascot">{{ t('run_finished') }}</p> {% endif %}
+    <form method="post" action="/child/game/start">
+      <button class="btn big">🎲 {{ t('start_run') }}</button>
     </form>
-  </div>
-{% elif state.active %}
-  {% if state.last == 'gem' %}<p class="mascot">{{ t('found_gem') }}</p>
-  {% elif state.last == 'answered' %}<p class="mascot">{{ t('answered_right') }}</p>{% endif %}
-  <div class="game-card">
-    <p>💎 {{ t('your_gems') }}: <strong>{{ state.gems }}</strong> ·
-       {{ t('step') }} {{ state.step + 1 }}/{{ max_steps }}</p>
-    <p>{{ t('choose_door') }}</p>
-    <form method="post" action="/child/game/door" class="choice-row">
-      <button name="door" value="left" class="btn choice">{{ t('left_door') }}</button>
-      <button name="door" value="right" class="btn choice">{{ t('right_door') }}</button>
-    </form>
-  </div>
-{% else %}
-  {% if state.last == 'bomb' %}<p class="mascot">{{ t('found_bomb') }}</p>
-  {% elif state.last == 'wrong' %}<p class="mascot">{{ t('answered_wrong') }}</p>
-  {% elif state.step %} <p class="mascot">{{ t('run_finished') }}</p> {% endif %}
-  {% if state.step or state.gems %}
-    <p>💎 {{ t('your_gems') }}: <strong>{{ state.gems }}</strong> · {{ t('step') }} {{ state.step }}/{{ max_steps }}</p>
   {% endif %}
-  <form method="post" action="/child/game/start">
-    <button class="btn big">🎲 {{ t('start_run') }}</button>
-  </form>
-{% endif %}
+</noscript>
+
+<div id="game-root" class="game-root">
+  <script type="application/json" id="game-i18n">{{ game_i18n|safe }}</script>
+
+  <div id="game-start" class="game-start game-hidden">
+    <div class="card game-startcard">
+      <h2>{{ t('choose_hero') }}</h2>
+      <div id="hero-picker" class="game-hero-picker"></div>
+      <button id="game-start-btn" class="btn big">▶</button>
+    </div>
+  </div>
+
+  <div id="game-stage" class="game-stage">
+    <div class="game-topbar">
+      <span class="game-counter"><span id="gem-svg-top"></span><span id="gem-count">0</span>
+        <small id="top-total-wrap">(<span id="top-total">0</span>)</small></span>
+      <span id="step-count" class="game-steps">1 / 8</span>
+      <button id="mute-btn" class="btn" aria-label="{{ t('mute') }}">♪</button>
+    </div>
+
+    <div id="game-path" class="game-path" aria-hidden="true"></div>
+
+    <div id="game-stage-inner" class="game-stageinner">
+      <div id="game-doors" class="game-wall">
+        <button class="game-door" data-door="left">
+          <img class="px" src="/static/game/sprites/door_closed.png" alt="" draggable="false">
+          <span>{{ t('left_door') }}</span>
+        </button>
+        <button class="game-door" data-door="right">
+          <img class="px" src="/static/game/sprites/door_closed.png" alt="" draggable="false">
+          <span>{{ t('right_door') }}</span>
+        </button>
+      </div>
+      <div id="game-reveal" class="game-reveal" aria-live="polite"></div>
+    </div>
+
+    <div id="game-msg" aria-live="polite"></div>
+    <div id="game-confetti" class="game-confetti-box" aria-hidden="true"></div>
+  </div>
+</div>
 
 <h2>🏆 {{ t('leaderboard_title') }}</h2>
 <p><small>{{ t('leaderboard_note') }}</small></p>
-<ol class="leaderboard card" style="max-width:480px;margin-inline:auto">
+<ol id="game-leaderboard" class="leaderboard card game-lb{% if not leaderboard %} game-lb-empty-wrap{% endif %}">
 {% for c in leaderboard %}
-  <li>{{ c.nickname }} — 💎 {{ c.gems }}</li>
+  <li{% if user and c.id == user.id %} class="game-lb-me"{% endif %}>{{ c.nickname }} — 💎 {{ c.gems }}</li>
 {% else %}
-  <li>—</li>
+  <li class="game-lb-note">{{ t('be_first_explorer') }}</li>
 {% endfor %}
 </ol>
+<script src="/static/js/game.js?v={{ game_js_v }}" defer></script>
 {% endblock %}

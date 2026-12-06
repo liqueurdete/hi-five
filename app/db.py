@@ -74,6 +74,8 @@ class Event(Base):
     lng: Mapped[float | None] = mapped_column(default=None)
     mode: Mapped[str] = mapped_column(String(10), default="onsite")
     status: Mapped[str] = mapped_column(String(10), default="draft")
+    source_url: Mapped[str | None] = mapped_column(String(500))
+    source_name: Mapped[str | None] = mapped_column(String(50))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
@@ -153,8 +155,23 @@ class Feedback(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+def ensure_event_source_columns():
+    """Add source_url/source_name to an existing events table (create_all won't).
+    Idempotent; never drops or rewrites anything. Plain SQL works on SQLite + Postgres."""
+    from sqlalchemy import inspect, text
+    cols = {c["name"] for c in inspect(engine).get_columns("events")}
+    if "events" not in inspect(engine).get_table_names():
+        return
+    with engine.begin() as conn:
+        if "source_url" not in cols:
+            conn.execute(text("ALTER TABLE events ADD COLUMN source_url VARCHAR(500)"))
+        if "source_name" not in cols:
+            conn.execute(text("ALTER TABLE events ADD COLUMN source_name VARCHAR(50)"))
+
+
 def init_db():
     Base.metadata.create_all(engine)
+    ensure_event_source_columns()
 
 
 def load_states():

@@ -3,6 +3,11 @@
 {% block content %}
 <h1>{{ t('admin_dashboard_title') }}</h1>
 
+<div class="card row" style="justify-content:space-between">
+  <span>{{ t('import_card_text') }}</span>
+  <a href="/admin/import" class="btn">{{ t('import_card_link') }}</a>
+</div>
+
 <h2>{{ t('totals') }}</h2>
 <div class="grid cols-3">
   <div class="card stat-card"><span class="stat-num">{{ totals.parents }}</span><span class="stat-label">{{ t('role_parent') }}</span></div>

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ t('import_title') }} — {{ t('site_name') }}{% endblock %}
+{% block content %}
+<div class="card form-card stack" style="max-width:560px">
+  <h1>{{ t('import_title') }}</h1>
+  <p class="hint">{{ t('import_note') }}</p>
+
+  {% if error %}<p class="error">{{ t(error) }}</p>{% endif %}
+  {% if dup_event_id %}<p class="error">{{ t('import_warn_duplicate') }} <a href="/events/{{ dup_event_id }}">{{ t('import_view_existing') }}</a></p>{% endif %}
+  {% if warnings %}
+  <div class="card" style="background:#fff8e1">
+    <ul>{% for w in warnings %}<li>{{ t(w) }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  {% if not event %}
+  <form method="post" action="/admin/import" class="stack">
+    <label for="url">{{ t('import_url_label') }}</label>
+    <input id="url" name="url" type="url" required maxlength="500" value="{{ url }}">
+    <button type="submit" class="btn">{{ t('import_read') }}</button>
+  </form>
+  {% else %}
+  <form method="post" action="/admin/import/save" class="stack">
+    <label for="title">{{ t('event_title') }}</label>
+    <input id="title" name="title" required maxlength="200" value="{{ event.title }}">
+    <label for="summary">{{ t('import_summary_label') }}</label>
+    <textarea id="summary" name="summary" rows="4" required maxlength="300">{{ event.summary or '' }}</textarea>
+    <label for="topic">{{ t('topic') }}</label>
+    <select id="topic" name="topic" required>
+      {% for tp in topics %}<option value="{{ tp }}" {% if event.topic == tp %}selected{% endif %}>{{ t('topic_' ~ tp) }}</option>{% endfor %}
+    </select>
+    <label for="age_band">{{ t('age_band') }}</label>
+    <select id="age_band" name="age_band" required>
+      {% for ab in age_bands %}<option value="{{ ab }}" {% if event.age_band == ab %}selected{% endif %}>{{ t('age_' ~ ab | replace('-', '_')) }}</option>{% endfor %}
+    </select>
+    <label for="price_rm">{{ t('price_rm') }}</label>
+    <input id="price_rm" name="price_rm" type="number" min="0" value="{{ event.price_rm if event.price_rm is not none }}">
+    <label for="start_at">{{ t('start_at') }} (MYT)</label>
+    <input id="start_at" name="start_at" type="datetime-local" required value="{{ start_val }}">
+    <label for="end_at">{{ t('end_at') }} (MYT)</label>
+    <input id="end_at" name="end_at" type="datetime-local" required value="{{ end_val }}">
+    <label for="venue_name">{{ t('venue_name') }}</label>
+    <input id="venue_name" name="venue_name" maxlength="200" value="{{ event.venue_name }}">
+    <label for="district">{{ t('district') }}</label>
+    <input id="district" name="district" maxlength="100" value="{{ event.district }}">
+    <label for="state">{{ t('state') }}</label>
+    <select id="state" name="state" required>
+      {% for s in states %}<option value="{{ s }}" {% if event.state == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select>
+    <label for="mode">{{ t('mode') }}</label>
+    <select id="mode" name="mode">
+      {% for m in modes %}<option value="{{ m }}" {% if event.mode == m %}selected{% endif %}>{{ t('mode_' ~ m) }}</option>{% endfor %}
+    </select>
+    <label for="lat">Latitude</label>
+    <input id="lat" name="lat" inputmode="decimal" value="{{ event.lat if event.lat is not none }}">
+    <label for="lng">Longitude</label>
+    <input id="lng" name="lng" inputmode="decimal" value="{{ event.lng if event.lng is not none }}">
+    <p><strong>{{ t('import_source_label') }}</strong>:
+      <a href="{{ event.source_url }}" rel="noopener nofollow" target="_blank">{{ event.source_name }}</a>
+    </p>
+    <input type="hidden" name="source_url" value="{{ event.source_url }}">
+    <input type="hidden" name="source_name" value="{{ event.source_name }}">
+    <button type="submit" class="btn">{{ t('import_publish') }}</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

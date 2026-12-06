@@ -3,15 +3,22 @@
 {% block title %}{{ t('kids_town') }} — {{ t('site_name') }}{% endblock %}
 {% block content %}
 <div class="stack align-center">
-  <h1>🐯 {{ t('kids_town') }}</h1>
-  <p class="mascot">👋 {{ t('welcome_back') }}</p>
-  <p>🎮 {{ t('town_hint') }}</p>
+  <h1>{{ t('kids_town') }}</h1>
+  <p class="mascot">{{ t('welcome_back') }}</p>
+  <p>{{ t('town_hint') }}</p>
   <div class="town-wrap">
-    <canvas id="town" width="640" height="448" aria-label="{{ t('kids_town') }}"></canvas>
+    <canvas id="town" aria-label="{{ t('kids_town') }}"></canvas>
   </div>
   <p id="town-status" role="status" class="mascot"></p>
+  <div id="town-card" class="town-card" hidden>
+    <button type="button" class="town-card-close" aria-label="{{ t('town_close') }}">×</button>
+    <p class="town-card-name"></p>
+    <p class="town-card-desc"></p>
+    <a class="btn town-card-go" href="#">{{ t('town_go_in') }}</a>
+  </div>
   <ul id="building-list" class="building-list"></ul>
 </div>
 <script id="town-data" type="application/json">{{ town_json | safe }}</script>
-<script src="/static/js/town.js" defer></script>
+<script id="town-i18n" type="application/json">{{ town_i18n | safe }}</script>
+<script src="/static/js/town.js?v={{ town_js_v }}" defer></script>
 {% endblock %}

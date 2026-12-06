@@ -22,18 +22,25 @@ with open(os.path.join(os.path.dirname(__file__), "..", "data", "adventure.json"
     ADVENTURE = json.load(_f)
 
 
-def _town_json(lang: str) -> str:
+def _town_json() -> str:
     with open(os.path.join(os.path.dirname(__file__), "..", "static", "js", "town.json"),
               encoding="utf-8") as f:
         town = json.load(f)
-    town["enter_hint"] = "Press Enter to enter" if lang == "en" else "Tekan Enter untuk masuk"
     return json.dumps(town, ensure_ascii=False).replace("<", "\\u003c")
 
 
 @router.get("/child")
 def town(request: Request, user: User = Depends(require_child)):
     lang = lang_for(request)
-    return render(request, "kid_town.html", {"town_json": _town_json(lang)})
+    from ..i18n import LOCALES
+    table = LOCALES.get(lang, LOCALES["en"])
+    i18n = {k: table.get(k) or LOCALES["en"].get(k, k) for k in
+            ("town_enter_hint", "town_go_in", "town_close")}
+    js_v = int(os.path.getmtime(os.path.join(
+        os.path.dirname(__file__), "..", "static", "js", "town.js")))
+    return render(request, "kid_town.html",
+                  {"town_json": _town_json(), "town_i18n": json.dumps(i18n),
+                   "town_js_v": js_v})
 
 
 @router.get("/child/adventure")

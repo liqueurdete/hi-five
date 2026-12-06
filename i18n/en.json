@@ -123,8 +123,8 @@
   "demo_label": "Demo event — fictional, for the Hi-Five Malaysia demo.",
   "error_bad_image": "That file is not a valid image.",
   "error_bad_datetime": "Please use a valid date and time.",
-  "town_hint": "Walk with arrow keys or WASD. Press Enter at a door to go inside. Or tap a building:",
-  "town_enter_hint": "Press Enter or tap below to enter",
+  "town_hint": "Tap a building to walk there, or use the arrow keys.",
+  "town_enter_hint": "Press Enter or tap to go in",
   "back_to_town": "Back to town",
   "adventure_title": "Superpower Adventure",
   "start_adventure": "Start adventure",
@@ -217,5 +217,7 @@
   "error_500": "500",
   "error_404_title": "Oops! This page does not exist.",
   "error_500_title": "Oops! Something went wrong on our side.",
-  "back_home": "Back to home"
+  "back_home": "Back to home",
+  "town_go_in": "Go in",
+  "town_close": "Close"
 }

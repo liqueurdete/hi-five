@@ -345,7 +345,7 @@ details.filters[open] summary::after { content: "▴"; }
 /* ---------- Kids' area ---------- */
 .town-wrap { text-align: center; }
 #town {
-  max-width: 100%;
+  max-width: 640px;
   width: 100%;
   height: auto;
   border-radius: var(--radius-lg);
@@ -353,7 +353,29 @@ details.filters[open] summary::after { content: "▴"; }
   background: var(--surface);
   image-rendering: pixelated;
   touch-action: none;
+  cursor: pointer;
 }
+.town-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  border: 2px solid var(--line);
+  padding: var(--pad);
+  max-width: 420px;
+  width: 100%;
+  position: relative;
+  text-align: center;
+}
+.town-card-name { font-weight: 800; font-size: 1.2rem; color: var(--primary-ink); margin: 0; }
+.town-card-desc { color: var(--muted); margin: 0.35rem 0 0.9rem; }
+.town-card-close {
+  position: absolute; top: 8px; right: 8px;
+  background: var(--line); border: none; border-radius: var(--radius-pill);
+  width: 32px; height: 32px; font-size: 1.1rem; font-weight: 700;
+  color: var(--ink); cursor: pointer; min-height: 32px;
+}
+.town-card-go { min-height: 44px; padding: 0.5rem 1.6rem; font-size: 1.05rem; }
+.town-btn-icon { width: 20px; height: 20px; image-rendering: pixelated; margin-right: 0.4rem; }
 .building-list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; }
 .building-list li {
   background: var(--surface);

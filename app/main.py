@@ -77,13 +77,13 @@ def home(request: Request, db: Session = Depends(get_db)):
     from .i18n import lang_for
     now = datetime.now(timezone.utc)
     upcoming = db.scalars(
-        select(Event).where(Event.status == "published", Event.start_at >= now)
+        select(Event).where(Event.status == "published", Event.end_at >= now)
         .order_by(Event.start_at).limit(3)).all()
     first_photo = first_photos(db, [e.id for e in upcoming])
     meta_count = db.scalar(
-        select(func.count(Event.id)).where(Event.status == "published", Event.start_at >= now))
+        select(func.count(Event.id)).where(Event.status == "published", Event.end_at >= now))
     meta_states = db.scalars(
-        select(Event.state).where(Event.status == "published", Event.start_at >= now)
+        select(Event.state).where(Event.status == "published", Event.end_at >= now)
         .distinct()).all() if meta_count else []
     return render(request, "home.html", {
         "upcoming": upcoming, "first_photo": first_photo,

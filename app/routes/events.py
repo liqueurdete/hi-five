@@ -21,7 +21,8 @@ router = APIRouter()
 def search_events(db: Session, q: str = "", topic: str = "", state: str = "",
                   free: str = "", date_from: str = "", date_to: str = "",
                   age_band: str = "", superpower: str = ""):
-    stmt = select(Event).where(Event.status == "published")
+    stmt = select(Event).where(Event.status == "published",
+                               Event.end_at >= datetime.now(timezone.utc))
     if q.strip():
         like = f"%{q.strip()}%"
         stmt = stmt.where(or_(Event.title.ilike(like), Event.description.ilike(like)))
@@ -207,6 +208,7 @@ def add_review(event_id: int, stars: int = Form(...), text: str = Form(""),
 def _map_page(db: Session, event_id: int) -> str:
     """Tiny standalone page: loads Leaflet + OSM tiles only here, one pin per open event."""
     events = db.scalars(select(Event).where(Event.status == "published",
+                                            Event.end_at >= datetime.now(timezone.utc),
                                             Event.lat.is_not(None))).all() \
         if event_id == 0 else [db.get(Event, event_id)]
     events = [e for e in events if e]

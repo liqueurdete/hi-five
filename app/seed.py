@@ -123,6 +123,44 @@ def sync_demo_photos(db) -> int:
     return updated
 
 
+def _utc(dt):
+    # SQLite drops tzinfo; a naive datetime from the DB is always UTC.
+    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
+
+
+def is_demo_event(db, ev) -> bool:
+    """Same demo-event rule as sync_demo_photos."""
+    org = db.get(User, ev.organiser_id)
+    return bool(org and (org.email or "").endswith("@demo.my")
+                and "(fictional demo data)" in (ev.description or ""))
+
+
+def roll_demo_events(db) -> int:
+    """Move ended demo events forward in whole multiples of 21 days so end_at is at
+    least 1 day in the future, keeping time of day and duration exactly. Real events
+    and organiser/admin events are never touched; other tables keep their event ids.
+    Returns the number of events rolled."""
+    moved = 0
+    for ev in db.scalars(select(Event)).all():
+        if ev.end_at is None or ev.start_at is None or not is_demo_event(db, ev):
+            continue
+        start, end = _utc(ev.start_at), _utc(ev.end_at)
+        if end >= datetime.now(timezone.utc):
+            continue
+        now = datetime.now(timezone.utc)
+        needed = (now + timedelta(days=1) - end).total_seconds()
+        step = 21 * 86400
+        k = max(1, -(-needed // step))  # ceil, at least one step
+        days = timedelta(days=21) * k
+        ev.start_at = start + days
+        ev.end_at = end + days
+        moved += 1
+    if moved:
+        db.commit()
+        logger.warning("rolled %d demo events", moved)
+    return moved
+
+
 def sync_real_events(db) -> int:
     """Load curated real events from app/data/real_events.json into the DB, owned by
     the "Hi-Five Picks" organiser. Never updates or deletes existing events.

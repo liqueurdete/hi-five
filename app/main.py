@@ -1,6 +1,8 @@
 import logging
 import os
 import re
+import threading
+import time
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
@@ -38,24 +40,48 @@ if os.environ.get("SEED_ON_START", "1") == "1":
             from .seed import run as seed_run
             seed_run()
             try:
-                from .seed import sync_real_events
+                from .seed import roll_demo_events, sync_real_events
                 sync_real_events(_db)
+                roll_demo_events(_db)
             except Exception as ex:
                 _db.rollback()
                 logger.exception("sync_real_events failed: %s", ex)
         else:
             # Existing DB (users present): sync only the game questions —
             # update matched rows, insert missing, delete stale. No other table is touched.
-            from .seed import add_game_questions, sync_demo_photos, sync_real_events
+            from .seed import add_game_questions, roll_demo_events, sync_demo_photos, sync_real_events
             add_game_questions(_db)
             sync_demo_photos(_db)
             try:
                 sync_real_events(_db)
+                roll_demo_events(_db)
             except Exception as ex:
                 _db.rollback()
                 logger.exception("sync_real_events failed: %s", ex)
 
 CONSENT_VERSION = "v1.0-2026-12"
+
+_last_roll_check = time.monotonic()
+_roll_lock = threading.Lock()
+
+@app.middleware("http")
+async def roll_demo_events_hourly(request, call_next):
+    global _last_roll_check
+    if not request.url.path.startswith("/static/"):
+        now_mono = time.monotonic()
+        if now_mono - _last_roll_check >= 3600:
+            if _roll_lock.acquire(blocking=False):
+                try:
+                    if time.monotonic() - _last_roll_check >= 3600:
+                        _last_roll_check = time.monotonic()
+                        with SessionLocal() as db:
+                            from .seed import roll_demo_events
+                            roll_demo_events(db)
+                except Exception as ex:
+                    logger.exception("roll_demo_events failed: %s", ex)
+                finally:
+                    _roll_lock.release()
+    return await call_next(request)
 
 
 @app.get("/health")

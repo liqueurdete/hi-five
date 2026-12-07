@@ -1,5 +1,7 @@
 """Seed data per SPEC §7. Run: python -m app.seed  (wipes and recreates, idempotent)."""
 import io
+import json
+import logging
 import os
 import random
 from datetime import datetime, time, timedelta, timezone
@@ -8,8 +10,11 @@ from PIL import Image, ImageDraw
 from sqlalchemy import select
 
 from .db import (Award, Event, Feedback, GameQuestion, KeywordFilter, Letter, MYT, Photo,
-                 Request, Review, SessionLocal, User, KeywordFilter as KF, init_db)
+                 Request, Review, SessionLocal, User, KeywordFilter as KF, init_db, load_states)
 from .auth import hash_secret
+from .constants import AGE_BANDS, MODES, TOPICS
+
+logger = logging.getLogger("hifive")
 
 TOPIC_META = {
     "stem": (70, 130, 220),
@@ -116,6 +121,80 @@ def sync_demo_photos(db) -> int:
     if updated:
         db.commit()
     return updated
+
+
+def sync_real_events(db) -> int:
+    """Load curated real events from app/data/real_events.json into the DB, owned by
+    the "Hi-Five Picks" organiser. Never updates or deletes existing events.
+    Returns the number added."""
+    from .routes.admin import event_matches_filters, picks_organiser
+    try:
+        with open(os.path.join("app", "data", "real_events.json"), encoding="utf-8") as f:
+            items = json.load(f)
+    except (OSError, ValueError) as ex:
+        logger.warning("real events file missing or invalid: %s", ex)
+        return 0
+    def _utc(dt):
+        # SQLite drops tzinfo; a naive datetime from the DB is always UTC.
+        return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
+
+    existing = {}
+    for ev in db.scalars(select(Event).where(Event.source_url.isnot(None))).all():
+        day = _utc(ev.start_at).astimezone(MYT).date()
+        existing.setdefault(ev.source_url, set()).add(day)
+    states = load_states()
+    organiser = picks_organiser(db)
+    added = 0
+    for item in items:
+        try:
+            title = str(item.get("title", "")).strip()
+            summary = str(item.get("summary", "")).strip()
+            topic = item.get("topic", "")
+            age_band = item.get("age_band", "")
+            mode = item.get("mode", "")
+            state = item.get("state", "")
+            source_url = str(item.get("source_url", "")).strip()
+            price = item.get("price_rm")
+            start = datetime.strptime(item["start"], "%Y-%m-%dT%H:%M")
+            end = datetime.strptime(item["end"], "%Y-%m-%dT%H:%M")
+            venue_name = str(item.get("venue_name", "")).strip()
+            district = str(item.get("district", "")).strip()
+            source_name = str(item.get("source_name", "")).strip()
+        except (KeyError, TypeError, ValueError):
+            logger.warning("real event skipped: bad fields")
+            continue
+        if not (3 <= len(title) <= 200) or not (10 <= len(summary) <= 300) \
+                or topic not in TOPICS or age_band not in AGE_BANDS or mode not in MODES \
+                or state not in states \
+                or not source_url.lower().startswith(("http://", "https://")) \
+                or end <= start or not isinstance(price, int) or price < 0:
+            logger.warning("real event skipped (invalid): %s", title[:60])
+            continue
+        if end.replace(tzinfo=MYT) <= datetime.now(timezone.utc):
+            logger.warning("real event skipped (ended): %s", title[:60])
+            continue
+        start_utc = start.replace(tzinfo=MYT).astimezone(timezone.utc)
+        end_utc = end.replace(tzinfo=MYT).astimezone(timezone.utc)
+        if start_utc.astimezone(MYT).date() in existing.get(source_url, ()):
+            logger.warning("real event skipped (already exists): %s", title[:60])
+            continue
+        centre = states.get(state, [None, None])
+        ev = Event(organiser_id=organiser.id, title=title, description=summary,
+                   topic=topic, age_band=age_band, price_rm=price,
+                   start_at=start_utc, end_at=end_utc,
+                   venue_name=venue_name, state=state, district=district,
+                   lat=centre[0], lng=centre[1], mode=mode, status="published",
+                   source_url=source_url[:500], source_name=source_name[:50])
+        db.add(ev)
+        db.flush()
+        db.add(Photo(event_id=ev.id, data=make_event_image(topic), mime="image/jpeg"))
+        if event_matches_filters(db, ev):
+            ev.status = "flagged"
+        existing.setdefault(source_url, set()).add(_utc(start_utc).astimezone(MYT).date())
+        added += 1
+    db.commit()
+    logger.warning("real events: %d added", added)
+    return added
 
 
 def run():

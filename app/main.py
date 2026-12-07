@@ -37,12 +37,23 @@ if os.environ.get("SEED_ON_START", "1") == "1":
         if _db.scalar(select(func.count(User.id))) == 0:
             from .seed import run as seed_run
             seed_run()
+            try:
+                from .seed import sync_real_events
+                sync_real_events(_db)
+            except Exception as ex:
+                _db.rollback()
+                logger.exception("sync_real_events failed: %s", ex)
         else:
             # Existing DB (users present): sync only the game questions —
             # update matched rows, insert missing, delete stale. No other table is touched.
-            from .seed import add_game_questions, sync_demo_photos
+            from .seed import add_game_questions, sync_demo_photos, sync_real_events
             add_game_questions(_db)
             sync_demo_photos(_db)
+            try:
+                sync_real_events(_db)
+            except Exception as ex:
+                _db.rollback()
+                logger.exception("sync_real_events failed: %s", ex)
 
 CONSENT_VERSION = "v1.0-2026-12"
 
